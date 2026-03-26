@@ -60,6 +60,7 @@ alxemilla@gmail.com`,
         black: 'Чёрный',
         peach: 'Персиковый',
         grey: 'Серый',
+        aqua_blue: 'Аквамарин'
       },
     },
     order: {
@@ -124,6 +125,7 @@ Made-to-order items may differ in composition and color from the photo and requi
         black: 'Black',
         peach: 'Peach',
         grey: 'Grey',
+        aqua_blue: 'Aqua Blue'
       },
     },
     order: {
@@ -190,6 +192,7 @@ Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i
         black: 'Crni',
         peach: 'Boja breskve',
         grey: 'Sivi',
+        aqua_blue: 'Tirkizno Plava'
       },
     },
     order: {
