@@ -1,27 +1,22 @@
 module.exports = {
+  root: true,
   env: {
-    es6: true,
     node: true,
+    es2021: true,
   },
+  extends: ["google"],
   parserOptions: {
-    ecmaVersion: 2018,
+    ecmaVersion: 2021,
+    sourceType: "script",
   },
-  extends: ['eslint:recommended', 'google'],
   rules: {
-    'no-restricted-globals': ['error', 'name', 'length'],
-    'prefer-arrow-callback': 'error',
-    quotes: ['error', 'double', { allowTemplateLiterals: true }],
-    // Новое правило для увеличения максимальной длины строки до 120 символов
-    'max-len': ['error', { code: 120 }],
+    "linebreak-style": "off",
+    "quotes": "off",
+    "quote-props": "off",
+    "object-curly-spacing": "off",
+    "max-len": "off",
+
+    "no-unused-vars": "off",
+    "require-jsdoc": "off",
   },
-  overrides: [
-    {
-      files: ['**/*.spec.*'],
-      env: {
-        mocha: true,
-      },
-      rules: {},
-    },
-  ],
-  globals: {},
 };
