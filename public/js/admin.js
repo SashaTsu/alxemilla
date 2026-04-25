@@ -39,6 +39,26 @@ function stripToken(url) {
   return query ? `${main}?${query}` : main;
 }
 
+function emptyImage() {
+  return {
+    jpegUrl: '',
+    width: null,
+    height: null,
+  };
+}
+
+function normalizeImage(img) {
+  return {
+    jpegUrl: img?.jpegUrl || '',
+    width: img?.width || null,
+    height: img?.height || null,
+  };
+}
+
+function isJpegFile(file) {
+  return file?.type === 'image/jpeg' || /\.(jpe?g)$/i.test(file?.name || '');
+}
+
 export function renderLogin() {
   app = document.getElementById('app');
   app.className = '';
@@ -97,30 +117,12 @@ export async function renderAdminForm(id = null) {
   }
   const sizesStr = Array.isArray(p.sizes) ? p.sizes.join(',') : '';
 
-  // --- Фотоблоки: объекты с тремя форматами
-  let mainImgObj = p.image || {
-    jpegUrl: '',
-    webpUrl: '',
-    avifUrl: '',
-    width: null,
-    height: null,
-  };
-  let hoverImgObj = p.hoverImage || {
-    jpegUrl: '',
-    webpUrl: '',
-    avifUrl: '',
-    width: null,
-    height: null,
-  };
+  // --- Фотоблоки: один формат JPEG
+  let mainImgObj = p.image ? normalizeImage(p.image) : emptyImage();
+  let hoverImgObj = p.hoverImage ? normalizeImage(p.hoverImage) : emptyImage();
   let extraImages =
     Array.isArray(p.images) && p.images.length
-      ? p.images.map((img) => ({
-          jpegUrl: img?.jpegUrl || '',
-          webpUrl: img?.webpUrl || '',
-          avifUrl: img?.avifUrl || '',
-          width: img?.width || null,
-          height: img?.height || null,
-        }))
+      ? p.images.map(normalizeImage).filter((img) => img.jpegUrl)
       : [];
 
   // ------------------ RENDER FORM ------------------
@@ -191,7 +193,7 @@ export async function renderAdminForm(id = null) {
     else fileUrlField.style.display = 'none';
   });
 
-  // --- Универсальный блок загрузки трёх форматов (main и hover)
+  // --- Универсальный блок загрузки JPEG (main и hover)
   bindImageUploadBlock('main', mainImgObj, (update) => {
     mainImgObj = update;
   });
@@ -206,13 +208,11 @@ export async function renderAdminForm(id = null) {
   // --- САБМИТ ---
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    // Валидация наличия всех форматов (main, hover, extra)
-    if (!imageValid(mainImgObj)) return alert('Основное фото — загрузите все 3 формата');
-    if (!imageValid(hoverImgObj))
-      return alert('Фото при наведении — загрузите все 3 формата');
+    // Валидация JPEG (main, hover, extra)
+    if (!imageValid(mainImgObj)) return alert('Основное фото — загрузите JPEG');
+    if (!imageValid(hoverImgObj)) return alert('Фото при наведении — загрузите JPEG');
     for (let img of extraImages)
-      if (!imageValid(img))
-        return alert('В каждом доп. изображении должны быть все 3 формата');
+      if (!imageValid(img)) return alert('В каждом доп. изображении должен быть JPEG');
 
     const productId = form.elements.id.value.trim();
     if (!productId) return alert('ID товара обязателен');
@@ -288,9 +288,7 @@ export async function renderAdminForm(id = null) {
       row.innerHTML = `
         <div style="display:flex;align-items:center;">
           <img src="${img.jpegUrl}" width="60" style="margin-right:8px;"/>
-          <span style="font-size:12px;color:gray;">
-            ${img.webpUrl ? 'WebP ✅' : 'WebP ❌'} | ${img.avifUrl ? 'AVIF ✅' : 'AVIF ❌'}
-          </span>
+          <span style="font-size:12px;color:gray;">JPEG</span>
           <button type="button" class="edit-extra" data-idx="${idx}" style="margin-left:12px;">Редактировать</button>
           <button type="button" class="remove-img" style="margin-left:6px;">Удалить</button>
           <button type="button" class="move-up" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
@@ -321,14 +319,8 @@ export async function renderAdminForm(id = null) {
   }
 
   async function addExtraImage() {
-    // Диалог для добавления трёх форматов
-    let obj = {
-      jpegUrl: '',
-      webpUrl: '',
-      avifUrl: '',
-      width: null,
-      height: null,
-    };
+    // Диалог для добавления JPEG
+    let obj = emptyImage();
     await showImageUploadDialog(obj, async (res) => {
       extraImages.push(res);
       renderExtraImages();
@@ -347,23 +339,13 @@ export async function renderAdminForm(id = null) {
 
   function imageBlock(label, img, prefix) {
     return `
-      <div class="form-field"><label>${label} (3 формата)</label>
+      <div class="form-field"><label>${label} (JPEG)</label>
         <div style="margin-bottom:8px;">
           <img id="${prefix}-preview" src="${img?.jpegUrl || ''}" width="120" ${img?.jpegUrl ? '' : 'style="display:none"'} />
-          <div id="${prefix}-webp-status" style="font-size:12px; color:gray;">
-            ${img?.webpUrl ? 'WebP загружен' : 'WebP не загружен'}
-          </div>
-          <div id="${prefix}-avif-status" style="font-size:12px; color:gray;">
-            ${img?.avifUrl ? 'AVIF загружен' : 'AVIF не загружен'}
-          </div>
         </div>
         <button type="button" id="${prefix}-upload-jpeg-btn">Загрузить JPEG</button>
-        <input type="file" id="${prefix}-file-jpeg-input" accept=".jpg,image/jpeg" style="display:none"/>
-        <button type="button" id="${prefix}-upload-webp-btn">Загрузить WebP</button>
-        <input type="file" id="${prefix}-file-webp-input" accept=".webp,image/webp" style="display:none"/>
-        <button type="button" id="${prefix}-upload-avif-btn">Загрузить AVIF</button>
-        <input type="file" id="${prefix}-file-avif-input" accept=".avif,image/avif" style="display:none"/>
-        <button type="button" id="${prefix}-img-clear" ${img?.jpegUrl || img?.webpUrl || img?.avifUrl ? '' : 'style="display:none"'}>Удалить</button>
+        <input type="file" id="${prefix}-file-jpeg-input" accept=".jpg,.jpeg,image/jpeg" style="display:none"/>
+        <button type="button" id="${prefix}-img-clear" ${img?.jpegUrl ? '' : 'style="display:none"'}>Удалить</button>
       </div>
     `;
   }
@@ -410,13 +392,11 @@ export async function renderAdminForm(id = null) {
   }
 
   function imageValid(obj) {
-    return obj && obj.jpegUrl && obj.webpUrl && obj.avifUrl && obj.width && obj.height;
+    return obj && obj.jpegUrl && obj.width && obj.height;
   }
 
   function bindImageUploadBlock(prefix, imgObj, onChange) {
     const preview = document.getElementById(`${prefix}-preview`);
-    const webpStatus = document.getElementById(`${prefix}-webp-status`);
-    const avifStatus = document.getElementById(`${prefix}-avif-status`);
     const clearBtn = document.getElementById(`${prefix}-img-clear`);
 
     // JPEG
@@ -425,6 +405,7 @@ export async function renderAdminForm(id = null) {
     document.getElementById(`${prefix}-file-jpeg-input`).onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (!isJpegFile(file)) return alert('Загрузите файл JPEG');
       const url = await uploadImageToStorage(
         file,
         form.elements.id.value.trim() || 'temp',
@@ -440,74 +421,26 @@ export async function renderAdminForm(id = null) {
       onChange({ ...imgObj });
     };
 
-    // WebP
-    document.getElementById(`${prefix}-upload-webp-btn`).onclick = () =>
-      document.getElementById(`${prefix}-file-webp-input`).click();
-    document.getElementById(`${prefix}-file-webp-input`).onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = await uploadImageToStorage(
-        file,
-        form.elements.id.value.trim() || 'temp',
-        file.name,
-      );
-      imgObj.webpUrl = stripToken(url);
-      webpStatus.textContent = imgObj.webpUrl ? 'WebP загружен' : 'WebP не загружен';
-      clearBtn.style.display = '';
-      onChange({ ...imgObj });
-    };
-
-    // AVIF
-    document.getElementById(`${prefix}-upload-avif-btn`).onclick = () =>
-      document.getElementById(`${prefix}-file-avif-input`).click();
-    document.getElementById(`${prefix}-file-avif-input`).onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = await uploadImageToStorage(
-        file,
-        form.elements.id.value.trim() || 'temp',
-        file.name,
-      );
-      imgObj.avifUrl = stripToken(url);
-      avifStatus.textContent = imgObj.avifUrl ? 'AVIF загружен' : 'AVIF не загружен';
-      clearBtn.style.display = '';
-      onChange({ ...imgObj });
-    };
-
     clearBtn.onclick = () => {
       imgObj.jpegUrl = '';
-      imgObj.webpUrl = '';
-      imgObj.avifUrl = '';
       imgObj.width = null;
       imgObj.height = null;
       preview.src = '';
       preview.style.display = 'none';
       clearBtn.style.display = 'none';
-      webpStatus.textContent = 'WebP не загружен';
-      avifStatus.textContent = 'AVIF не загружен';
       onChange({ ...imgObj });
     };
   }
 
-  // Диалог загрузки для доп. изображения (3 формата)
+  // Диалог загрузки для доп. изображения (JPEG)
   async function showImageUploadDialog(obj, onReady) {
     const modal = document.createElement('div');
     modal.className = 'extra-img-modal';
     modal.innerHTML = `
       <div style="background:#fff;padding:24px;border-radius:12px;max-width:420px;margin:120px auto;box-shadow:0 8px 32px #0002">
         <div style="margin-bottom:8px;"><img id="dlg-preview" src="${obj.jpegUrl || ''}" width="120" ${obj.jpegUrl ? '' : 'style="display:none"'} /></div>
-        <div id="dlg-webp-status" style="font-size:12px;color:gray;">
-          ${obj.webpUrl ? 'WebP загружен' : 'WebP не загружен'}
-        </div>
-        <div id="dlg-avif-status" style="font-size:12px;color:gray;">
-          ${obj.avifUrl ? 'AVIF загружен' : 'AVIF не загружен'}
-        </div>
         <button type="button" id="dlg-upload-jpeg-btn">Загрузить JPEG</button>
-        <input type="file" id="dlg-file-jpeg-input" accept=".jpg,image/jpeg" style="display:none"/>
-        <button type="button" id="dlg-upload-webp-btn">Загрузить WebP</button>
-        <input type="file" id="dlg-file-webp-input" accept=".webp,image/webp" style="display:none"/>
-        <button type="button" id="dlg-upload-avif-btn">Загрузить AVIF</button>
-        <input type="file" id="dlg-file-avif-input" accept=".avif,image/avif" style="display:none"/>
+        <input type="file" id="dlg-file-jpeg-input" accept=".jpg,.jpeg,image/jpeg" style="display:none"/>
         <button type="button" id="dlg-ok-btn" style="margin-top:12px;">OK</button>
         <button type="button" id="dlg-cancel-btn" style="margin-top:12px;">Отмена</button>
       </div>
@@ -520,6 +453,7 @@ export async function renderAdminForm(id = null) {
     modal.querySelector('#dlg-file-jpeg-input').onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (!isJpegFile(file)) return alert('Загрузите файл JPEG');
       const url = await uploadImageToStorage(
         file,
         form.elements.id.value.trim() || 'temp',
@@ -532,42 +466,12 @@ export async function renderAdminForm(id = null) {
       preview.src = obj.jpegUrl;
       preview.style.display = '';
     };
-    modal.querySelector('#dlg-upload-webp-btn').onclick = () =>
-      modal.querySelector('#dlg-file-webp-input').click();
-    modal.querySelector('#dlg-file-webp-input').onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = await uploadImageToStorage(
-        file,
-        form.elements.id.value.trim() || 'temp',
-        file.name,
-      );
-      obj.webpUrl = stripToken(url);
-      modal.querySelector('#dlg-webp-status').textContent = obj.webpUrl
-        ? 'WebP загружен'
-        : 'WebP не загружен';
-    };
-    modal.querySelector('#dlg-upload-avif-btn').onclick = () =>
-      modal.querySelector('#dlg-file-avif-input').click();
-    modal.querySelector('#dlg-file-avif-input').onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const url = await uploadImageToStorage(
-        file,
-        form.elements.id.value.trim() || 'temp',
-        file.name,
-      );
-      obj.avifUrl = stripToken(url);
-      modal.querySelector('#dlg-avif-status').textContent = obj.avifUrl
-        ? 'AVIF загружен'
-        : 'AVIF не загружен';
-    };
     modal.querySelector('#dlg-ok-btn').onclick = () => {
       if (imageValid(obj)) {
         document.body.removeChild(modal);
         onReady({ ...obj });
       } else {
-        alert('Загрузите все 3 формата');
+        alert('Загрузите JPEG');
       }
     };
     modal.querySelector('#dlg-cancel-btn').onclick = () => {

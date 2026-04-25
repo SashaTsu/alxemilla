@@ -121,15 +121,9 @@ export async function renderProductList(category = null, updateHistory = true) {
 
   function renderImgBlock(img, title) {
     if (!img) return '';
-    // Новый формат: avif/webp/jpegUrl
-    if (img.avifUrl || img.webpUrl || img.jpegUrl) {
-      return `
-      <picture>
-        ${img.avifUrl ? `<source srcset="${img.avifUrl}" type="image/avif">` : ''}
-        ${img.webpUrl ? `<source srcset="${img.webpUrl}" type="image/webp">` : ''}
-        <img src="${img.jpegUrl || img.webpUrl || img.avifUrl}" width="${img.width}" height="${img.height}" alt="${title}" loading="lazy">
-      </picture>
-    `;
+    // Новый формат: только jpegUrl
+    if (img.jpegUrl) {
+      return `<img src="${img.jpegUrl}" width="${img.width}" height="${img.height}" alt="${title}" loading="lazy">`;
     }
     // Старый Storage downloadURL
     if (img.url && img.url.startsWith('http')) {
@@ -137,14 +131,7 @@ export async function renderProductList(category = null, updateHistory = true) {
     }
     // Старый локальный путь (assets)
     if (img.url) {
-      const base = img.url.replace(/^.*\//, '').replace(/\.\w+$/, '');
-      return `
-      <picture>
-        <source srcset="/assets/images/nextgen/${base}.avif" type="image/avif" loading="lazy">
-        <source srcset="/assets/images/nextgen/${base}.webp" type="image/webp" loading="lazy">
-        <img src="${img.url}" width="${img.width}" height="${img.height}" alt="${title}" loading="lazy">
-      </picture>
-    `;
+      return `<img src="${img.url}" width="${img.width}" height="${img.height}" alt="${title}" loading="lazy">`;
     }
     return '';
   }
@@ -262,25 +249,16 @@ export async function showProduct(id) {
   // 5. Галерея
   const gallery = (
     Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.image, p.hoverImage]
-  ).filter(
-    (item) =>
-      item &&
-      typeof item === 'object' &&
-      (item.avifUrl || item.webpUrl || item.jpegUrl || item.url),
-  );
+  ).filter((item) => item && typeof item === 'object' && (item.jpegUrl || item.url));
 
   // Универсальный рендер картинки (Storage + старые)
   function renderGalleryImg(item) {
     if (!item) return '';
-    // приоритет avif > webp > jpeg
-    if (item.avifUrl || item.webpUrl || item.jpegUrl) {
+    // Новый формат: только jpegUrl
+    if (item.jpegUrl) {
       return `
       <div class="slider-slide">
-        <picture>
-          ${item.avifUrl ? `<source srcset="${item.avifUrl}" type="image/avif">` : ''}
-          ${item.webpUrl ? `<source srcset="${item.webpUrl}" type="image/webp">` : ''}
-          <img src="${item.jpegUrl || item.webpUrl || item.avifUrl}" width="${item.width}" height="${item.height}" alt="" loading="lazy">
-        </picture>
+        <img src="${item.jpegUrl}" width="${item.width}" height="${item.height}" alt="" loading="lazy">
       </div>
     `;
     }
@@ -293,14 +271,9 @@ export async function showProduct(id) {
     `;
     }
     if (item.url) {
-      const name = item.url.replace(/^.*\//, '').replace(/\.\w+$/, '');
       return `
       <div class="slider-slide">
-        <picture>
-          <source srcset="/assets/images/nextgen/${name}.avif" type="image/avif">
-          <source srcset="/assets/images/nextgen/${name}.webp" type="image/webp">
-          <img src="${item.url}" width="${item.width}" height="${item.height}" alt="" loading="lazy">
-        </picture>
+        <img src="${item.url}" width="${item.width}" height="${item.height}" alt="" loading="lazy">
       </div>
     `;
     }
