@@ -14,6 +14,9 @@ const PROJECT_ID = 'knitting-shop-7526c';
 const STORAGE_BUCKET = 'knitting-shop-7526c.firebasestorage.app';
 const WIDTHS = [480, 960, 1600];
 const CACHE_CONTROL = 'public,max-age=31536000,immutable';
+const EXPECTED_SOURCES = 48;
+const EXPECTED_MIGRATABLE = 46;
+const EXPECTED_UNCHANGED = 2;
 const APPLY = process.argv.includes('--apply');
 const CONFIRM_PROJECT = process.argv
   .find((arg) => arg.startsWith('--confirm-project='))
@@ -163,10 +166,10 @@ async function main() {
   const sourceCache = new Map();
   const generatedCache = new Map();
   const report = [];
+  const plans = [];
 
   for (const document of snapshot.docs) {
     const product = document.data();
-    const changedRoots = new Set();
 
     for (const slot of imageSlots(product)) {
       const objectName = storageObjectFromUrl(slot.image.jpegUrl);
@@ -185,20 +188,7 @@ async function main() {
           variants: source.eligibleWidths,
           status: source.eligibleWidths.length ? 'eligible' : 'leave-as-is',
         });
-
-        if (!APPLY) continue;
-        if (source.eligibleWidths.length === 0) {
-          await ensureSourceCache(source);
-          continue;
-        }
-        if (!generatedCache.has(objectName)) {
-          generatedCache.set(objectName, createVariants(objectName, source));
-        }
-        slot.image.variants = {
-          ...(slot.image.variants || {}),
-          webp: await generatedCache.get(objectName),
-        };
-        changedRoots.add(slot.root);
+        plans.push({ document, product, slot, objectName, source });
       } catch (error) {
         report.push({
           product: document.id,
@@ -209,20 +199,72 @@ async function main() {
         });
       }
     }
-
-    if (APPLY && changedRoots.size) {
-      const updates = Object.fromEntries(
-        [...changedRoots].map((root) => [root, product[root]]),
-      );
-      await document.ref.update(updates);
-    }
   }
 
   console.table(report);
+
+  const failed = report.filter((item) => item.status === 'external-url' || item.reason);
+  const uniqueSources = new Map(plans.map((plan) => [plan.objectName, plan.source]));
+  const migratable = [...uniqueSources.values()].filter(
+    (source) => source.eligibleWidths.length > 0,
+  ).length;
+  const unchanged = uniqueSources.size - migratable;
+
+  if (
+    failed.length > 0 ||
+    uniqueSources.size !== EXPECTED_SOURCES ||
+    migratable !== EXPECTED_MIGRATABLE ||
+    unchanged !== EXPECTED_UNCHANGED
+  ) {
+    throw new Error(
+      `Safety check failed: sources=${uniqueSources.size}/${EXPECTED_SOURCES}, ` +
+        `migratable=${migratable}/${EXPECTED_MIGRATABLE}, ` +
+        `unchanged=${unchanged}/${EXPECTED_UNCHANGED}, failures=${failed.length}`,
+    );
+  }
+
+  if (!APPLY) {
+    console.log(
+      `Read-only audit completed. Re-run with --apply --confirm-project=${PROJECT_ID} only after approval.`,
+    );
+    return;
+  }
+
+  for (const [objectName, source] of uniqueSources) {
+    if (source.eligibleWidths.length === 0) {
+      await ensureSourceCache(source);
+      continue;
+    }
+    generatedCache.set(objectName, await createVariants(objectName, source));
+  }
+
+  const changedDocuments = new Map();
+  for (const plan of plans) {
+    if (plan.source.eligibleWidths.length === 0) continue;
+    plan.slot.image.variants = {
+      ...(plan.slot.image.variants || {}),
+      webp: generatedCache.get(plan.objectName),
+    };
+
+    if (!changedDocuments.has(plan.document.id)) {
+      changedDocuments.set(plan.document.id, {
+        document: plan.document,
+        product: plan.product,
+        roots: new Set(),
+      });
+    }
+    changedDocuments.get(plan.document.id).roots.add(plan.slot.root);
+  }
+
+  // Firestore is changed only after every derivative has been created successfully.
+  for (const { document, product, roots } of changedDocuments.values()) {
+    const updates = Object.fromEntries([...roots].map((root) => [root, product[root]]));
+    await document.ref.update(updates);
+  }
+
   console.log(
-    APPLY
-      ? `Migration completed for ${PROJECT_ID}; originals were preserved.`
-      : `Read-only audit completed. Re-run with --apply --confirm-project=${PROJECT_ID} only after approval.`,
+    `Migration completed for ${PROJECT_ID}; originals were preserved. ` +
+      `${migratable} sources migrated, ${unchanged} sources left unchanged.`,
   );
 }
 

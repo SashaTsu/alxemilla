@@ -1,0 +1,42 @@
+name: Migrate product images once
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/migration-authorizations/2026-09-06-product-images'
+  workflow_dispatch:
+
+concurrency:
+  group: migrate-product-images-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout authorized version
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Write service account key
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-key.json"
+
+      - name: Audit and migrate referenced product images
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-key.json
+        run: npm run migrate:images -- --apply --confirm-project=knitting-shop-7526c
