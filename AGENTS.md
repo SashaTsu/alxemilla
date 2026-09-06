@@ -65,6 +65,8 @@ Before changing architecture, explain why the change is necessary and whether it
 - Keep generated minified assets synchronized with their source files when frontend source changes.
 - Husky/lint-staged enforce formatting and regenerate minified assets around Git operations.
 - GitHub Actions deploy from `main` using separate workflows: `.github/workflows/deploy-hosting.yml` for Firebase Hosting and `.github/workflows/deploy-functions.yml` for Cloud Functions.
+- Production releases must go through a committed and pushed GitHub version so the applicable GitHub Actions workflows perform the deployment. Do not run `firebase deploy` directly from a workstation unless the user explicitly authorizes an emergency exception.
+- After pushing a release, verify that every triggered GitHub Actions deployment completes successfully. Treat Firestore/Storage migrations as separate production operations that require explicit approval; a code deployment does not authorize them.
 - Preserve the split deployment model unless a change is justified. Check whether changes to Firebase rules, indexes, secrets, or configuration require deployment work not currently covered by those workflows.
 
 ## Change discipline
