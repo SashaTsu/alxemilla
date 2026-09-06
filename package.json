@@ -19,6 +19,7 @@
     "build": "npm-run-all -s format minify",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "migrate:images": "node scripts/migrate-product-images.js",
     "prepare": "husky",
     "deploy:hosting": "npm run build && firebase deploy --only hosting",
     "deploy:functions": "firebase deploy --only functions",

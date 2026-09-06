@@ -60,7 +60,7 @@ alxemilla@gmail.com`,
         black: 'Чёрный',
         peach: 'Персиковый',
         grey: 'Серый',
-        aqua_blue: 'Аквамарин'
+        aqua_blue: 'Аквамарин',
       },
     },
     order: {
@@ -79,6 +79,8 @@ alxemilla@gmail.com`,
       emailError: 'Пожалуйста, введите корректный E-mail',
       commentError: 'Пожалуйста, оставьте комментарий',
       captchaError: 'Пожалуйста, подтвердите капчу',
+      captchaLoading: 'Проверка ещё загружается…',
+      captchaLoadError: 'Не удалось загрузить проверку. Обновите страницу.',
       submitError: 'Произошла ошибка при отправке заказа. Попробуйте ещё раз.',
     },
   },
@@ -125,7 +127,7 @@ Made-to-order items may differ in composition and color from the photo and requi
         black: 'Black',
         peach: 'Peach',
         grey: 'Grey',
-        aqua_blue: 'Aqua Blue'
+        aqua_blue: 'Aqua Blue',
       },
     },
     order: {
@@ -144,6 +146,8 @@ Made-to-order items may differ in composition and color from the photo and requi
       emailError: 'Please enter a valid email address',
       commentError: 'Please enter a comment',
       captchaError: 'Please complete the captcha',
+      captchaLoading: 'The verification is still loading…',
+      captchaLoadError: 'The verification could not load. Please refresh the page.',
       submitError: 'An error occurred while submitting the order. Please try again.',
     },
   },
@@ -192,7 +196,7 @@ Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i
         black: 'Crni',
         peach: 'Boja breskve',
         grey: 'Sivi',
-        aqua_blue: 'Tirkizno Plava'
+        aqua_blue: 'Tirkizno Plava',
       },
     },
     order: {
@@ -211,6 +215,8 @@ Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i
       emailError: 'Unesite ispravnu e-poštu',
       commentError: 'Unesite komentar',
       captchaError: 'Molimo potvrdite kapču',
+      captchaLoading: 'Provera se još učitava…',
+      captchaLoadError: 'Provera nije učitana. Osvežite stranicu.',
       submitError:
         'Došlo je do greške prilikom slanja porudžbine. Molimo pokušajte ponovo.',
     },

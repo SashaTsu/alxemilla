@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Source+Code+Variable:ital,wght@0,200;0,400;0,600;0,800&display=swap');
 :root {
   --font-base: 'Source Code Variable', monospace;
   --sidebar-width: 200px;
@@ -227,6 +226,36 @@ body {
   width: 100%;
   aspect-ratio: 3/4;
   overflow: hidden;
+  background: #f0f0ee;
+}
+.card-image::before,
+.slider-slide::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 55%) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: image-placeholder 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.card-image.is-loaded::before,
+.slider-slide.is-loaded::before {
+  display: none;
+}
+@keyframes image-placeholder {
+  to {
+    transform: translateX(100%);
+  }
+}
+.product-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .card-image picture,
 .card-image img {
@@ -234,6 +263,13 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.product-image {
+  opacity: 0;
+  transition: opacity 0.2s ease-in;
+}
+.product-image.is-loaded {
+  opacity: 1;
 }
 .card img.hover {
   position: absolute;
@@ -244,6 +280,13 @@ body {
 }
 .card:hover img.hover {
   opacity: 1;
+}
+.slider-slide {
+  position: relative;
+  background: #f0f0ee;
+}
+.slider-slide .product-picture {
+  height: auto;
 }
 
 /* Product page — основные блоки */
@@ -461,6 +504,23 @@ body {
 .order-form .recaptcha-container {
   margin: 5px 0 3px 0 !important;
   padding: 0 !important;
+}
+.recaptcha-loading {
+  width: 304px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fafafa;
+  border: 1px solid #d9d9d9;
+}
+.recaptcha-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #bbb;
+  border-top-color: #333;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
 }
 .field-error {
   color: red;

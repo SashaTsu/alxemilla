@@ -1,57 +1,29 @@
 import { fetchProduct, addOrUpdateProduct } from './api.js';
-import {
-  auth,
-  signInWithEmailAndPassword,
-  signOut,
-  getStorage,
-  ref,
-  uploadBytes,
-  getDownloadURL,
-} from './firebase.js';
+import { auth, signInWithEmailAndPassword, signOut } from './firebase.js';
 import { t } from './locale.js';
+import { uploadOptimizedProductImage } from './image-utils.js';
 
 let app;
-
-// Получение width/height по URL (только для jpeg)
-async function getImageMeta(jpegUrl) {
-  return new Promise((resolve, reject) => {
-    const img = new window.Image();
-    img.src = jpegUrl;
-    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
-    img.onerror = reject;
-  });
-}
-
-async function uploadImageToStorage(file, productId, filename) {
-  const storage = getStorage();
-  const storageRef = ref(storage, `products/${productId}/${filename}`);
-  await uploadBytes(storageRef, file);
-  return getDownloadURL(storageRef);
-}
-
-function stripToken(url) {
-  const [main, queryRaw] = url.split('?');
-  if (!queryRaw) return url;
-  const query = queryRaw
-    .split('&')
-    .filter((x) => x.startsWith('alt='))
-    .join('&');
-  return query ? `${main}?${query}` : main;
-}
 
 function emptyImage() {
   return {
     jpegUrl: '',
     width: null,
     height: null,
+    variants: { webp: [] },
   };
 }
 
 function normalizeImage(img) {
   return {
+    ...img,
     jpegUrl: img?.jpegUrl || '',
     width: img?.width || null,
     height: img?.height || null,
+    variants: {
+      ...(img?.variants || {}),
+      webp: Array.isArray(img?.variants?.webp) ? img.variants.webp : [],
+    },
   };
 }
 
@@ -406,15 +378,12 @@ export async function renderAdminForm(id = null) {
       const file = e.target.files[0];
       if (!file) return;
       if (!isJpegFile(file)) return alert('Загрузите файл JPEG');
-      const url = await uploadImageToStorage(
+      const uploaded = await uploadOptimizedProductImage(
         file,
-        form.elements.id.value.trim() || 'temp',
-        file.name,
+        form.elements.id.value.trim(),
+        prefix,
       );
-      const { width, height } = await getImageMeta(url);
-      imgObj.jpegUrl = stripToken(url);
-      imgObj.width = width;
-      imgObj.height = height;
+      imgObj = normalizeImage(uploaded);
       preview.src = imgObj.jpegUrl;
       preview.style.display = '';
       clearBtn.style.display = '';
@@ -425,6 +394,7 @@ export async function renderAdminForm(id = null) {
       imgObj.jpegUrl = '';
       imgObj.width = null;
       imgObj.height = null;
+      imgObj.variants = { webp: [] };
       preview.src = '';
       preview.style.display = 'none';
       clearBtn.style.display = 'none';
@@ -454,15 +424,9 @@ export async function renderAdminForm(id = null) {
       const file = e.target.files[0];
       if (!file) return;
       if (!isJpegFile(file)) return alert('Загрузите файл JPEG');
-      const url = await uploadImageToStorage(
-        file,
-        form.elements.id.value.trim() || 'temp',
-        file.name,
+      obj = normalizeImage(
+        await uploadOptimizedProductImage(file, form.elements.id.value.trim(), 'extra'),
       );
-      const { width, height } = await getImageMeta(url);
-      obj.jpegUrl = stripToken(url);
-      obj.width = width;
-      obj.height = height;
       preview.src = obj.jpegUrl;
       preview.style.display = '';
     };

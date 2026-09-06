@@ -1,22 +1,45 @@
 // public/js/api.js
-import { auth } from './firebase.js';
-const LOCAL_API = 'http://localhost:5001/knitting-shop-7526c/us-central1';
-export const API =
-  window.location.hostname === 'localhost'
-    ? LOCAL_API
-    : 'https://europe-west1-knitting-shop-7526c.cloudfunctions.net';
+const LOCAL_API = 'http://localhost:5001/knitting-shop-7526c/europe-west1';
+export const API = window.location.hostname === 'localhost' ? LOCAL_API : '';
+
+let productsRequest;
+const productRequests = new Map();
+
+async function fetchAllProducts() {
+  if (!productsRequest) {
+    productsRequest = fetch(`${API}/getProducts`)
+      .then((res) => {
+        if (!res.ok) throw new Error(res.statusText);
+        return res.json();
+      })
+      .catch((error) => {
+        productsRequest = undefined;
+        throw error;
+      });
+  }
+  return productsRequest;
+}
 
 export async function fetchProducts(category = null) {
-  const res = await fetch(`${API}/getProducts`);
-  if (!res.ok) throw new Error(res.statusText);
-  const all = await res.json();
+  const all = await fetchAllProducts();
   return category ? all.filter((p) => p.category === category) : all;
 }
 
 export async function fetchProduct(id) {
-  const res = await fetch(`${API}/getProduct?id=${id}`);
-  if (res.status === 404) return null;
-  return res.json();
+  if (!productRequests.has(id)) {
+    const request = fetch(`${API}/getProduct?id=${encodeURIComponent(id)}`)
+      .then((res) => {
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error(res.statusText);
+        return res.json();
+      })
+      .catch((error) => {
+        productRequests.delete(id);
+        throw error;
+      });
+    productRequests.set(id, request);
+  }
+  return productRequests.get(id);
 }
 
 export async function submitOrder(data) {
@@ -30,6 +53,7 @@ export async function submitOrder(data) {
 }
 
 export async function addOrUpdateProduct(product) {
+  const { auth } = await import('./firebase.js');
   if (!auth.currentUser) throw new Error('Не авторизован');
   const token = await auth.currentUser.getIdToken();
   const res = await fetch(`${API}/addOrUpdateProduct`, {
@@ -41,5 +65,8 @@ export async function addOrUpdateProduct(product) {
     body: JSON.stringify(product),
   });
   if (!res.ok) throw new Error(await res.text());
-  return res.json();
+  const result = await res.json();
+  productsRequest = undefined;
+  productRequests.clear();
+  return result;
 }

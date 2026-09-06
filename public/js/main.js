@@ -2,7 +2,6 @@ if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
 // public/js/main.js
-import { auth, onAuthStateChanged } from './firebase.js';
 import { t, changeLang } from './locale.js';
 import {
   renderSidebar,
@@ -10,6 +9,7 @@ import {
   showProduct,
   renderOrderForm,
   renderAbout,
+  renderDelivery,
 } from './views.min.js';
 
 function scrollToTop() {
@@ -75,52 +75,71 @@ function init() {
   renderSidebar();
   setupBurger();
 
-  onAuthStateChanged(auth, (user) => {
-    renderSidebar();
+  const path = window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
 
-    const path = window.location.pathname;
-    const params = new URLSearchParams(window.location.search);
+  // Auth is required before the admin panel renders, but it must not delay the
+  // public storefront or the first product image request.
+  if (path === '/admin') {
+    Promise.all([import('./firebase.js'), import('./admin.js')]).then(
+      ([{ auth, onAuthStateChanged }]) => {
+        onAuthStateChanged(auth, (user) => {
+          window.currentUser = user;
+          renderSidebar();
+          const prodId = params.get('id');
+          if (user) window.renderAdminForm(prodId);
+          else window.renderLogin();
+        });
+      },
+    );
+  } else {
+    renderRoute(path);
 
-    // Админка
-    if (path === '/admin') {
-      const prodId = params.get('id');
-      import('./admin.js').then(() => {
-        if (user) {
-          window.renderAdminForm(prodId);
-        } else {
-          window.renderLogin();
-        }
+    const loadAuth = () => {
+      import('./firebase.js').then(({ auth, onAuthStateChanged }) => {
+        onAuthStateChanged(auth, (user) => {
+          window.currentUser = user;
+          renderSidebar();
+        });
       });
-      return;
-    }
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(loadAuth);
+    else window.addEventListener('load', loadAuth, { once: true });
+  }
 
+  function renderRoute(routePath) {
     // Просмотр товара
-    if (path.startsWith('/product/')) {
-      showProduct(path.split('/product/')[1]);
+    if (routePath.startsWith('/product/')) {
+      showProduct(routePath.split('/product/')[1]);
       return;
     }
 
     // Оформление заказа
-    if (path.startsWith('/order/')) {
+    if (routePath.startsWith('/order/')) {
       const state = window.history.state || {};
-      renderOrderForm(path.split('/order/')[1], state.size, state.color, state.preorder);
+      renderOrderForm(
+        routePath.split('/order/')[1],
+        state.size,
+        state.color,
+        state.preorder,
+      );
       return;
     }
 
     // О нас
-    if (path === '/about') {
+    if (routePath === '/about') {
       renderAbout();
       return;
     }
     // Доставка
-    if (path === '/delivery') {
-      window.renderDelivery();
+    if (routePath === '/delivery') {
+      renderDelivery();
       return;
     }
 
     // Главная
     renderProductList(null, false);
-  });
+  }
 
   window.addEventListener('popstate', (e) => {
     renderSidebar();

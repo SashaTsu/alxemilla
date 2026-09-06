@@ -14,8 +14,7 @@ function getColorTitle(c) {
   if (typeof c === 'object' && c.name) return c.name;
   return String(c);
 }
-import { fetchProducts, fetchProduct, submitOrder, addOrUpdateProduct } from './api.js';
-import { auth, signInWithEmailAndPassword, signOut } from './firebase.js';
+import { fetchProducts, fetchProduct, submitOrder } from './api.js';
 import { t, tColor, tFormat } from './locale.js';
 // Firebase Storage static assets
 const ASSETS = {
@@ -51,16 +50,143 @@ function pictureHTML(srcs, alt, cls, w, h) {
     <picture>
       ${srcs.avif ? `<source srcset="${srcs.avif}" type="image/avif">` : ''}
       ${srcs.webp ? `<source srcset="${srcs.webp}" type="image/webp">` : ''}
-      <img src="${srcs.jpg || srcs.png}" 
-           alt="${alt}" 
-           ${cls ? `class="${cls}"` : ''} 
-           ${w ? `width="${w}"` : ''} 
-           ${h ? `height="${h}"` : ''} 
+      <img src="${srcs.jpg || srcs.png}"
+           alt="${alt}"
+           ${cls ? `class="${cls}"` : ''}
+           ${w ? `width="${w}"` : ''}
+           ${h ? `height="${h}"` : ''}
            style="border-radius:8px;"
-           loading="lazy" 
+           loading="lazy"
            decoding="async">
     </picture>
   `;
+}
+
+const CATALOG_IMAGE_SIZES =
+  '(max-width: 480px) calc(100vw - 80px), (max-width: 768px) calc(50vw - 40px), (max-width: 1024px) calc(33vw - 40px), 285px';
+const PRODUCT_IMAGE_SIZES = '(max-width: 600px) 72vw, (max-width: 1024px) 100vw, 720px';
+
+function escapeAttribute(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function getImageUrl(image) {
+  return image?.jpegUrl || image?.url || '';
+}
+
+function getWebpSrcset(image) {
+  const variants = Array.isArray(image?.variants?.webp) ? image.variants.webp : [];
+  return variants
+    .filter((variant) => variant?.url && Number(variant.width) > 0)
+    .sort((a, b) => Number(a.width) - Number(b.width))
+    .map((variant) => `${variant.url} ${Number(variant.width)}w`)
+    .join(', ');
+}
+
+function renderProductImage(
+  image,
+  {
+    alt = '',
+    className = '',
+    loading = 'lazy',
+    fetchPriority = 'auto',
+    sizes = PRODUCT_IMAGE_SIZES,
+    deferred = false,
+  } = {},
+) {
+  const jpegUrl = getImageUrl(image);
+  if (!jpegUrl) return '';
+
+  const width = Number(image?.width) || '';
+  const height = Number(image?.height) || '';
+  const webpSrcset = getWebpSrcset(image);
+  const sourceAttribute = deferred ? 'data-srcset' : 'srcset';
+  const imageAttribute = deferred ? 'data-src' : 'src';
+  const deferredClass = deferred ? ' deferred-product-picture' : '';
+
+  return `
+    <picture class="product-picture${deferredClass}">
+      ${
+        webpSrcset
+          ? `<source type="image/webp" ${sourceAttribute}="${escapeAttribute(webpSrcset)}" sizes="${escapeAttribute(sizes)}">`
+          : ''
+      }
+      <img
+        ${imageAttribute}="${escapeAttribute(jpegUrl)}"
+        ${width ? `width="${width}"` : ''}
+        ${height ? `height="${height}"` : ''}
+        alt="${escapeAttribute(alt)}"
+        class="product-image ${escapeAttribute(className)}"
+        loading="${loading}"
+        decoding="async"
+        fetchpriority="${fetchPriority}"
+        ${webpSrcset ? `sizes="${escapeAttribute(sizes)}"` : ''}>
+    </picture>`;
+}
+
+function markImageReady(image) {
+  image.classList.add('is-loaded');
+  image.closest('.card-image, .slider-slide')?.classList.add('is-loaded');
+}
+
+function initializeImageLoading(root) {
+  root.querySelectorAll('img.product-image:not([data-src])').forEach((image) => {
+    if (image.complete) markImageReady(image);
+    else {
+      image.addEventListener('load', () => markImageReady(image), { once: true });
+      image.addEventListener('error', () => markImageReady(image), { once: true });
+    }
+  });
+}
+
+function loadDeferredPictures(root) {
+  root.querySelectorAll('picture.deferred-product-picture').forEach((picture) => {
+    picture.querySelectorAll('[data-srcset]').forEach((source) => {
+      source.srcset = source.dataset.srcset;
+      source.removeAttribute('data-srcset');
+    });
+    const image = picture.querySelector('img[data-src]');
+    if (image) {
+      image.addEventListener('load', () => markImageReady(image), { once: true });
+      image.src = image.dataset.src;
+      image.removeAttribute('data-src');
+    }
+    picture.classList.remove('deferred-product-picture');
+  });
+}
+
+function scheduleDeferredPictures(root) {
+  const load = () => loadDeferredPictures(root);
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(load, { timeout: 800 });
+  } else {
+    setTimeout(load, 250);
+  }
+}
+
+let recaptchaPromise;
+function loadRecaptcha() {
+  if (window.grecaptcha?.render) return Promise.resolve(window.grecaptcha);
+  if (recaptchaPromise) return recaptchaPromise;
+
+  recaptchaPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve(window.grecaptcha);
+    script.onerror = () => {
+      script.remove();
+      recaptchaPromise = undefined;
+      reject(new Error('Не удалось загрузить CAPTCHA'));
+    };
+    document.head.appendChild(script);
+  });
+  return recaptchaPromise;
 }
 
 function getImageMeta(url) {
@@ -76,7 +202,7 @@ function getImageMeta(url) {
 let app;
 
 export function renderSidebar() {
-  const user = auth.currentUser;
+  const user = window.currentUser || null;
   document.querySelector('.sidebar').innerHTML = `
     <button class="burger-button" id="burger" aria-label="Меню">&#9776;</button>
     <!-- 1. Логотип -->
@@ -101,7 +227,7 @@ export function renderSidebar() {
   <li><a href="/about" onclick="renderAbout();return false;">${t('menu.about').toUpperCase()}</a></li>
   <li><a href="/delivery" onclick="renderDelivery();return false;">${t('menu.delivery').toUpperCase()}</a></li>
   ${user ? `<li><a href="/admin">Добавить товар</a></li>` : ''}
-</ul>     
+</ul>
     </div>
 
 
@@ -119,42 +245,35 @@ export async function renderProductList(category = null, updateHistory = true) {
   const lang = localStorage.getItem('lang') || 'ru';
   const products = await fetchProducts(category);
 
-  function renderImgBlock(img, title) {
-    if (!img) return '';
-    // Новый формат: только jpegUrl
-    if (img.jpegUrl) {
-      return `<img src="${img.jpegUrl}" width="${img.width}" height="${img.height}" alt="${title}" loading="lazy">`;
-    }
-    // Старый Storage downloadURL
-    if (img.url && img.url.startsWith('http')) {
-      return `<img src="${img.url}" width="${img.width}" height="${img.height}" alt="${title}" loading="lazy">`;
-    }
-    // Старый локальный путь (assets)
-    if (img.url) {
-      return `<img src="${img.url}" width="${img.width}" height="${img.height}" alt="${title}" loading="lazy">`;
-    }
-    return '';
-  }
-
   app.innerHTML = `
   <div class="container">
     <div class="product-grid">
       ${products
-        .map((p) => {
+        .map((p, index) => {
           const thumb = p.image;
           const hover = p.hoverImage;
           const title = p.translations?.[lang]?.title || '';
 
           return `
-<div class="card" onclick="showProduct('${p.id}');return false;">
+<div class="card" onclick="showProduct('${p.id}');return false;" tabindex="0">
   <div class="card-image">
-    ${renderImgBlock(thumb, title)}
+    ${renderProductImage(thumb, {
+      alt: title,
+      className: 'card-primary-image',
+      loading: index === 0 ? 'eager' : 'lazy',
+      fetchPriority: index === 0 ? 'high' : 'auto',
+      sizes: CATALOG_IMAGE_SIZES,
+    })}
     ${
       hover
-        ? renderImgBlock({ ...hover, className: 'hover' }, title).replace(
-            '<img ',
-            '<img class="hover" ',
-          )
+        ? renderProductImage(hover, {
+            alt: '',
+            className: 'hover',
+            loading: 'lazy',
+            fetchPriority: 'low',
+            sizes: CATALOG_IMAGE_SIZES,
+            deferred: true,
+          })
         : ''
     }
   </div>
@@ -173,6 +292,19 @@ export async function renderProductList(category = null, updateHistory = true) {
       Aleksandra Tsukanova
     </a>
   </footer>`;
+  initializeImageLoading(app);
+  app.querySelectorAll('.card').forEach((card) => {
+    const loadHover = () => loadDeferredPictures(card);
+    card.addEventListener('pointerenter', loadHover, { once: true });
+    card.addEventListener('focusin', loadHover, { once: true });
+
+    const primaryImage = card.querySelector('.card-primary-image');
+    if (primaryImage?.complete) scheduleDeferredPictures(card);
+    else
+      primaryImage?.addEventListener('load', () => scheduleDeferredPictures(card), {
+        once: true,
+      });
+  });
 }
 
 export async function showProduct(id) {
@@ -185,6 +317,7 @@ export async function showProduct(id) {
   }
   window.currentView = { name: 'product', id };
 
+  const productsPromise = fetchProducts();
   const p = await fetchProduct(id);
   if (!p) return renderProductList();
 
@@ -194,7 +327,7 @@ export async function showProduct(id) {
   const tr = p.translations?.[lang] || {};
 
   // Получаем все товары и варианты цвета для группы
-  const allProducts = await fetchProducts();
+  const allProducts = await productsPromise;
   let groupProducts = [];
   if (p.group && typeof p.group === 'string' && p.group.trim() !== '') {
     // Только если у товара реально задана группа!
@@ -217,8 +350,8 @@ export async function showProduct(id) {
         ${groupProducts
           .map(
             (prod) =>
-              `<a 
-  href="/product/${prod.id}" 
+              `<a
+  href="/product/${prod.id}"
   class="color-swatch"
   title="${tColor(prod.color?.name || '')}"
   style="background: ${prod.color?.rgb || '#eee'};"
@@ -236,9 +369,9 @@ export async function showProduct(id) {
     <div class="product-colors" style="margin-bottom:12px;">
       <label style="display:block; margin-bottom:6px;">${t('order.color') || 'Цвет'}</label>
       <div>
-        <span 
-          class="color-swatch" 
-          style="background: ${p.color.rgb}; opacity:0.7; cursor: default;" 
+        <span
+          class="color-swatch"
+          style="background: ${p.color.rgb}; opacity:0.7; cursor: default;"
           title="${tColor(p.color?.name || '')}">
         </span>
       </div>
@@ -252,32 +385,17 @@ export async function showProduct(id) {
   ).filter((item) => item && typeof item === 'object' && (item.jpegUrl || item.url));
 
   // Универсальный рендер картинки (Storage + старые)
-  function renderGalleryImg(item) {
+  function renderGalleryImg(item, index) {
     if (!item) return '';
-    // Новый формат: только jpegUrl
-    if (item.jpegUrl) {
-      return `
+    return `
       <div class="slider-slide">
-        <img src="${item.jpegUrl}" width="${item.width}" height="${item.height}" alt="" loading="lazy">
-      </div>
-    `;
-    }
-    // поддержка старых
-    if (item.url && item.url.startsWith('http')) {
-      return `
-      <div class="slider-slide">
-        <img src="${item.url}" width="${item.width}" height="${item.height}" alt="" loading="lazy">
-      </div>
-    `;
-    }
-    if (item.url) {
-      return `
-      <div class="slider-slide">
-        <img src="${item.url}" width="${item.width}" height="${item.height}" alt="" loading="lazy">
-      </div>
-    `;
-    }
-    return '';
+        ${renderProductImage(item, {
+          alt: index === 0 ? tr.title || '' : '',
+          loading: index === 0 ? 'eager' : 'lazy',
+          fetchPriority: index === 0 ? 'high' : 'low',
+          sizes: PRODUCT_IMAGE_SIZES,
+        })}
+      </div>`;
   }
 
   // 6. Это паттерн?
@@ -359,6 +477,7 @@ export async function showProduct(id) {
       </button>
     </div>
   </div>`;
+  initializeImageLoading(app);
   window.scrollTo(0, 0);
 
   // ==== TABS LOGIC ====
@@ -464,6 +583,12 @@ export async function showProduct(id) {
   // Кнопка купить
   const buyBtn = document.getElementById('buy-button');
   if (buyBtn) {
+    const warmRecaptcha = () => loadRecaptcha().catch(() => {});
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(warmRecaptcha, { timeout: 2500 });
+    }
+    buyBtn.addEventListener('pointerenter', warmRecaptcha, { once: true });
+    buyBtn.addEventListener('pointerdown', warmRecaptcha, { once: true });
     buyBtn.addEventListener('click', () => {
       const isPreorder = buyBtn.dataset.preorder === '1';
       const selectedSize =
@@ -502,6 +627,7 @@ export async function renderOrderForm(
   preColor = null,
   isPreorder = false,
 ) {
+  const captchaReady = loadRecaptcha();
   app = document.getElementById('app');
   app.className = 'order-page';
   history.pushState(
@@ -548,7 +674,7 @@ ${
       <div class="form-field"><label for="name-input">${t('order.name')}</label><input id="name-input" name="name" required pattern="^[A-Za-zA-Яа-яЁё ]{2,}$"/><div class="field-error" id="error-name"></div></div>
       <div class="form-field"><label for="email-input">${t('order.email')}</label><input id="email-input" name="email" type="email" required/><div class="field-error" id="error-email"></div></div>
       <div class="form-field"><label for="comment-input">${t('order.comment')}</label><textarea id="comment-input" name="comment" maxlength="500"></textarea><div class="field-error" id="error-comment"></div></div>
-      <div class="form-field"><div id="recaptcha-container"></div><div class="field-error" id="error-captcha"></div></div>
+      <div class="form-field"><div id="recaptcha-container" class="recaptcha-loading" aria-busy="true"><span class="recaptcha-spinner" aria-hidden="true"></span></div><div class="field-error" id="error-captcha"></div></div>
       <div id="order-error" class="order-error" aria-live="polite"></div>
       <button type="submit" class="buy-button">
   ${(isPreorder ? t('order.confirmPreorder') : t('order.confirm')).toUpperCase()}
@@ -556,7 +682,7 @@ ${
     </form>
     <button class="back-button" onclick="showProduct('${p.id}')">${t('product.back')}</button>
   </div>
-`;
+  `;
   document.querySelectorAll('.color-swatch').forEach((el) => {
     el.addEventListener('click', function (e) {
       e.preventDefault();
@@ -564,19 +690,27 @@ ${
       if (pid && pid !== p.id) showProduct(pid);
     });
   });
-  // динамически ждём grecaptcha и контейнер
-  (function renderCaptcha() {
-    const c = document.getElementById('recaptcha-container');
-    if (window.grecaptcha && c) {
-      try {
-        grecaptcha.render(c, {
-          sitekey: '6LebqB8rAAAAAGu7irZmYxKl6Up_4CmFHT2Uhotk',
-        });
-      } catch {}
-    } else {
-      setTimeout(renderCaptcha, 300);
-    }
-  })();
+  let captchaWidgetId = null;
+  let captchaFailed = false;
+  const captchaContainer = document.getElementById('recaptcha-container');
+  captchaReady
+    .then((grecaptcha) => {
+      if (!captchaContainer.isConnected) return;
+      captchaContainer.replaceChildren();
+      captchaContainer.classList.remove('recaptcha-loading');
+      captchaContainer.setAttribute('aria-busy', 'false');
+      captchaWidgetId = grecaptcha.render(captchaContainer, {
+        sitekey: '6LebqB8rAAAAAGu7irZmYxKl6Up_4CmFHT2Uhotk',
+      });
+    })
+    .catch(() => {
+      if (!captchaContainer.isConnected) return;
+      captchaFailed = true;
+      captchaContainer.replaceChildren();
+      captchaContainer.classList.remove('recaptcha-loading');
+      captchaContainer.setAttribute('aria-busy', 'false');
+      document.getElementById('error-captcha').textContent = t('order.captchaLoadError');
+    });
 
   const form = document.getElementById('order-form');
   form.addEventListener('submit', async (e) => {
@@ -615,9 +749,16 @@ ${
     }
 
     // 5) Валидация капчи
-    const token = grecaptcha.getResponse();
+    const token =
+      captchaWidgetId === null ? '' : window.grecaptcha.getResponse(captchaWidgetId);
     if (!token) {
-      document.getElementById('error-captcha').textContent = t('order.captchaError');
+      document.getElementById('error-captcha').textContent = t(
+        captchaFailed
+          ? 'order.captchaLoadError'
+          : captchaWidgetId === null
+            ? 'order.captchaLoading'
+            : 'order.captchaError',
+      );
       document
         .getElementById('recaptcha-container')
         .scrollIntoView({ behavior: 'smooth' });
@@ -653,7 +794,7 @@ ${
     }
     try {
       const res = await submitOrder(payload);
-      grecaptcha.reset();
+      window.grecaptcha.reset(captchaWidgetId);
 
       // экран «Спасибо»
       app.innerHTML = `

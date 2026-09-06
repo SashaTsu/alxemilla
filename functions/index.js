@@ -53,6 +53,13 @@ function createTransporter(gmailUser, gmailPass) {
   });
 }
 
+function setCatalogCache(res) {
+  res.set(
+    'Cache-Control',
+    'public, max-age=30, s-maxage=60, stale-while-revalidate=3600',
+  );
+}
+
 // ——————————————————————————————————————————
 // 1) getProducts
 // ——————————————————————————————————————————
@@ -76,6 +83,7 @@ exports.getProducts = functions.region('europe-west1').https.onRequest((req, res
         },
       };
     });
+    setCatalogCache(res);
     res.json(list);
   });
 });
@@ -94,6 +102,7 @@ exports.getProduct = functions.region('europe-west1').https.onRequest((req, res)
 
       const d = doc.data();
 
+      setCatalogCache(res);
       res.json({
         id: doc.id,
         category: d.category || '',

@@ -15,6 +15,8 @@
     <title>alxemilla</title>
     <link rel="icon" href="/favicon.png" type="image/x-icon" />
     <link rel="stylesheet" href="/style.min.css" />
+    <link rel="preconnect" href="https://firebasestorage.googleapis.com" />
+    <link rel="preconnect" href="https://www.google.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -31,15 +33,7 @@
     <div class="sidebar" id="sidebar"></div>
     <div id="app"></div>
 
-    <!-- Firebase и SPA-скрипты -->
-    <script type="module" src="/js/firebase.js"></script>
+    <!-- SPA; Firebase Auth и reCAPTCHA загружаются только когда нужны. -->
     <script type="module" src="/js/main.min.js"></script>
-
-    <!-- Подключение капчи с onload -->
-    <script
-      src="https://www.google.com/recaptcha/api.js?render=explicit"
-      async
-      defer
-    ></script>
   </body>
 </html>
