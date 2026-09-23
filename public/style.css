@@ -191,6 +191,11 @@ body {
 }
 
 /* Product grid и карточки */
+@media (min-width: 769px) {
+  .container:has(> .product-grid) {
+    width: 100%;
+  }
+}
 .product-grid {
   display: flex;
   flex-wrap: wrap;
