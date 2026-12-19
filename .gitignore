@@ -73,3 +73,6 @@ functions/serviceAccountKey.json
 
 # Node deps in functions
 functions/node_modules/
+# Claude Code local settings and local function secrets
+.claude/settings.local.json
+functions/.secret.local

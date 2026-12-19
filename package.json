@@ -20,6 +20,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "migrate:images": "node scripts/migrate-product-images.js",
+    "emulators": "firebase emulators:start --only auth,functions,firestore,hosting",
+    "emulators:seed": "node scripts/seed-emulator.js",
     "prepare": "husky",
     "deploy:hosting": "npm run build && firebase deploy --only hosting",
     "deploy:functions": "firebase deploy --only functions",

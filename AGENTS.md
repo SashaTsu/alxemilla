@@ -69,6 +69,19 @@ Before changing architecture, explain why the change is necessary and whether it
 - After pushing a release, verify that every triggered GitHub Actions deployment completes successfully. Treat Firestore/Storage migrations as separate production operations that require explicit approval; a code deployment does not authorize them.
 - Preserve the split deployment model unless a change is justified. Check whether changes to Firebase rules, indexes, secrets, or configuration require deployment work not currently covered by those workflows.
 
+- Cloud Functions run on Node.js 22 (`functions/package.json` `engines`). Node.js 20 was decommissioned on Cloud Functions on 2026-10-30, so functions on it can no longer be updated.
+
+## Local development and verification
+
+Verify changes locally with the Firebase Emulator Suite before proposing a release. Emulator ports are in `firebase.json` (`hosting` 5000, `functions` 5001, `firestore` 8080, `auth` 9099, UI 4000).
+
+- One-time setup: `npm ci`, `cd functions && npm ci`, a JDK 21+ on `PATH` (the Firestore emulator needs Java), and `functions/.secret.local` copied from `functions/.secret.local.example` (gitignored; the emulator reads the `FUNCTIONS_CONFIG_EXPORT` secret from it).
+- `npm run build`, then `npm run emulators` (long-running). Always start Firestore together with Functions: if the Firestore emulator is not running, the Functions emulator talks to the production database.
+- `npm run emulators:seed` copies the public catalog (read via the public production API) into the emulator Firestore. It never writes to production.
+- Open `http://localhost:5000`. On `localhost`, `public/js/api.js` calls the Functions emulator at `localhost:5001`.
+- Local limits: the frontend still uses production Firebase Auth and Storage (no emulator wiring in `public/js/firebase.js`), so do not save products from the local admin page without approval. `createOrder` writes the order to the emulator, but sending the admin email needs real Gmail credentials in `.secret.local`; with empty ones it returns 500 after saving. Send the `x-skip-captcha` header with the local `skip_captcha_secret` to bypass reCAPTCHA in API tests.
+- Production can be checked read-only: `firebase functions:list`, `gh run list`, and the live site.
+
 ## Change discipline
 
 - Inspect the relevant frontend, function, Firebase configuration, rules, localization, and admin flows before editing.
