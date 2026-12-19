@@ -1,21 +1,23 @@
-const fs = require("fs");
-const path = require("path");
-const sharp = require("sharp");
+const fs = require('fs');
+const path = require('path');
+const sharp = require('sharp');
 
 const targetDir = process.argv[2];
 
 if (!targetDir) {
-  console.error("Укажи путь к папке.");
-  console.error('Пример: node convert-missing-formats.js "C:\Users\Acer\Desktop\Alexandra\images_masha');
+  console.error('Укажи путь к папке.');
+  console.error(
+    'Пример: node convert-missing-formats.js "C:\Users\Acer\Desktop\Alexandra\images_masha',
+  );
   process.exit(1);
 }
 
 if (!fs.existsSync(targetDir)) {
-  console.error("Папка не найдена:", targetDir);
+  console.error('Папка не найдена:', targetDir);
   process.exit(1);
 }
 
-const allowedSourceExts = new Set([".jpg", ".jpeg", ".png"]);
+const allowedSourceExts = new Set(['.jpg', '.jpeg', '.png']);
 const files = fs.readdirSync(targetDir);
 
 function isSourceImage(fileName) {
@@ -44,19 +46,13 @@ async function convertFile(fileName) {
     const metadata = await image.metadata();
 
     if (!hasWebp) {
-      await sharp(inputPath)
-        .rotate()
-        .webp({ quality: 80 })
-        .toFile(webpPath);
+      await sharp(inputPath).rotate().webp({ quality: 80 }).toFile(webpPath);
 
       console.log(`Создан WebP: ${path.basename(webpPath)}`);
     }
 
     if (!hasAvif) {
-      await sharp(inputPath)
-        .rotate()
-        .avif({ quality: 50 })
-        .toFile(avifPath);
+      await sharp(inputPath).rotate().avif({ quality: 50 }).toFile(avifPath);
 
       console.log(`Создан AVIF: ${path.basename(avifPath)}`);
     }
@@ -65,7 +61,7 @@ async function convertFile(fileName) {
       `Готово: ${fileName}` +
         (metadata.width && metadata.height
           ? ` (${metadata.width}x${metadata.height})`
-          : "")
+          : ''),
     );
   } catch (error) {
     console.error(`Ошибка при обработке ${fileName}:`, error.message);
@@ -76,7 +72,7 @@ async function main() {
   const sourceImages = files.filter(isSourceImage);
 
   if (sourceImages.length === 0) {
-    console.log("Подходящих исходных картинок не найдено.");
+    console.log('Подходящих исходных картинок не найдено.');
     return;
   }
 
@@ -84,7 +80,7 @@ async function main() {
     await convertFile(fileName);
   }
 
-  console.log("Обработка завершена.");
+  console.log('Обработка завершена.');
 }
 
 main();

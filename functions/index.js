@@ -147,110 +147,111 @@ exports.getProduct = functions.region('europe-west1').https.onRequest((req, res)
 // 3) createOrder — с поддержкой color
 // ——————————————————————————————————————————
 exports.createOrder = functions
-    .region('europe-west1')
-    .runWith({ secrets: [FUNCTIONS_CONFIG] })
-    .https.onRequest((req, res) => {
-      corsFn(req, res, async () => {
-        const data = req.body;
-        const { name, email, comment, size, productId, color } = data;
+  .region('europe-west1')
+  .runWith({ secrets: [FUNCTIONS_CONFIG] })
+  .https.onRequest((req, res) => {
+    corsFn(req, res, async () => {
+      const data = req.body;
+      const { name, email, comment, size, productId, color } = data;
 
-        const { GMAIL_USER, GMAIL_PASS, RECAPTCHA_SECRET, SKIP_CAPTCHA_SECRET } = getLegacyConfig();
-        const transporter = createTransporter(GMAIL_USER, GMAIL_PASS);
+      const { GMAIL_USER, GMAIL_PASS, RECAPTCHA_SECRET, SKIP_CAPTCHA_SECRET } =
+        getLegacyConfig();
+      const transporter = createTransporter(GMAIL_USER, GMAIL_PASS);
 
-        // --- 0. Валидация name ---
-        const rawName = name;
-        const n = typeof rawName === 'string' ? rawName.trim() : '';
-        if (
-          typeof n !== 'string' ||
+      // --- 0. Валидация name ---
+      const rawName = name;
+      const n = typeof rawName === 'string' ? rawName.trim() : '';
+      if (
+        typeof n !== 'string' ||
         !/^(?=(?:.*[\p{L}]){2,})[\p{L} .'-]+$/u.test(n) ||
         n.length > 100
-        ) {
-          return res.status(400).send('Invalid name');
-        }
+      ) {
+        return res.status(400).send('Invalid name');
+      }
 
-        // --- 1. Валидация email ---
-        const rawEmail = email;
-        const e = typeof rawEmail === 'string' ? rawEmail.trim() : '';
-        const emailRe =
+      // --- 1. Валидация email ---
+      const rawEmail = email;
+      const e = typeof rawEmail === 'string' ? rawEmail.trim() : '';
+      const emailRe =
         /^[A-Za-z0-9]+(?:[._%+-][A-Za-z0-9]+)*@(?:[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)*\.[A-Za-z]{2,}$/;
 
-        if (!emailRe.test(e) || e.length > 254 || e.split('@')[0].length > 64) {
-          return res.status(400).send('Invalid email');
-        }
+      if (!emailRe.test(e) || e.length > 254 || e.split('@')[0].length > 64) {
+        return res.status(400).send('Invalid email');
+      }
 
-        // --- 2. Валидация comment ---
-        if (
-          typeof comment !== 'string' ||
+      // --- 2. Валидация comment ---
+      if (
+        typeof comment !== 'string' ||
         !comment.trim() ||
         comment.length > 500 ||
         /<[^>]+>/.test(comment)
-        ) {
-          return res.status(400).send('Invalid comment');
+      ) {
+        return res.status(400).send('Invalid comment');
+      }
+
+      try {
+        // --- 3. size/productId и остальная логика ---
+        const prodSnap = await db.collection('products').doc(productId).get();
+        const productData = prodSnap.exists ? prodSnap.data() : {};
+        const validSizes = Array.isArray(productData.sizes) ? productData.sizes : [];
+
+        // size обязателен только для НЕ pattern
+        if (productData.category !== 'pattern') {
+          if (!validSizes.includes(size)) {
+            return res.status(400).send('Invalid size');
+          }
         }
 
-        try {
-        // --- 3. size/productId и остальная логика ---
-          const prodSnap = await db.collection('products').doc(productId).get();
-          const productData = prodSnap.exists ? prodSnap.data() : {};
-          const validSizes = Array.isArray(productData.sizes) ? productData.sizes : [];
+        // --- 4. recaptcha ---
+        const token = data['g-recaptcha-response'];
+        const skipHeader = req.headers['x-skip-captcha'];
 
-          // size обязателен только для НЕ pattern
-          if (productData.category !== 'pattern') {
-            if (!validSizes.includes(size)) {
-              return res.status(400).send('Invalid size');
-            }
+        if (skipHeader === SKIP_CAPTCHA_SECRET) {
+          console.log('🔓 Skipping CAPTCHA (header matched)');
+        } else {
+          if (!token) {
+            return res.status(400).send('Missing CAPTCHA token');
           }
 
-          // --- 4. recaptcha ---
-          const token = data['g-recaptcha-response'];
-          const skipHeader = req.headers['x-skip-captcha'];
+          const verifyRes = await axios.post(
+            'https://www.google.com/recaptcha/api/siteverify',
+            new URLSearchParams({
+              secret: RECAPTCHA_SECRET,
+              response: token,
+            }),
+          );
 
-          if (skipHeader === SKIP_CAPTCHA_SECRET) {
-            console.log('🔓 Skipping CAPTCHA (header matched)');
-          } else {
-            if (!token) {
-              return res.status(400).send('Missing CAPTCHA token');
-            }
-
-            const verifyRes = await axios.post(
-                'https://www.google.com/recaptcha/api/siteverify',
-                new URLSearchParams({
-                  secret: RECAPTCHA_SECRET,
-                  response: token,
-                }),
-            );
-
-            if (!verifyRes.data.success) {
-              return res.status(403).send('CAPTCHA verification failed');
-            }
+          if (!verifyRes.data.success) {
+            return res.status(403).send('CAPTCHA verification failed');
           }
+        }
 
-          // --- 5. Создаём заказ в Firestore ---
-          const orderData = {
-            productId,
-            name,
-            email,
-            comment,
-            created: admin.firestore.FieldValue.serverTimestamp(),
-          };
+        // --- 5. Создаём заказ в Firestore ---
+        const orderData = {
+          productId,
+          name,
+          email,
+          comment,
+          created: admin.firestore.FieldValue.serverTimestamp(),
+        };
 
-          if (typeof size === 'string' && size) {
-            orderData.size = size;
-          }
+        if (typeof size === 'string' && size) {
+          orderData.size = size;
+        }
 
-          if (typeof color === 'string' && color) {
-            orderData.color = color;
-          }
+        if (typeof color === 'string' && color) {
+          orderData.color = color;
+        }
 
-          const ref = await db.collection('orders').add(orderData);
-          const orderId = ref.id;
+        const ref = await db.collection('orders').add(orderData);
+        const orderId = ref.id;
 
-          // --- 6. Письмо админу ---
-          await transporter.sendMail({
-            from: `"Alxemilla Shop" <${GMAIL_USER}>`,
-            to: ADMIN_EMAIL,
-            subject: `Новый заказ №${orderId}`,
-            text: `
+        // --- 6. Письмо админу ---
+        await transporter.sendMail({
+          from: `"Alxemilla Shop" <${GMAIL_USER}>`,
+          to: ADMIN_EMAIL,
+          subject: `Новый заказ №${orderId}`,
+          text: `
 Номер заказа: ${orderId}
 Имя: ${name}
 Email: ${email}
@@ -259,7 +260,7 @@ Email: ${email}
 Цвет: ${color || ''}
 Товар ID: ${productId}
           `,
-            html: `
+          html: `
             <h2>Новый заказ №${orderId}</h2>
             <ul>
               <li><strong>Имя:</strong> ${name}</li>
@@ -270,67 +271,67 @@ Email: ${email}
               <li><strong>Товар ID:</strong> ${productId}</li>
             </ul>
           `,
-          });
+        });
 
-          // --- 7. Ответ клиенту ---
-          return res.json({ id: orderId });
-        } catch (err) {
-          console.error('Error in createOrder:', err);
-          return res.status(500).send('Internal server error');
-        }
-      });
+        // --- 7. Ответ клиенту ---
+        return res.json({ id: orderId });
+      } catch (err) {
+        console.error('Error in createOrder:', err);
+        return res.status(500).send('Internal server error');
+      }
     });
+  });
 
 // ——————————————————————————————————————————
 // 4) addOrUpdateProduct (оставляем проверку admin-claim)
 // ——————————————————————————————————————————
 exports.addOrUpdateProduct = functions
-    .region('europe-west1')
-    .https.onRequest((req, res) => {
-      corsFn(req, res, async () => {
-        const authHeader = req.headers.authorization;
-        if (!authHeader || !authHeader.startsWith('Bearer ')) {
-          return res.status(401).send('Unauthorized');
-        }
+  .region('europe-west1')
+  .https.onRequest((req, res) => {
+    corsFn(req, res, async () => {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).send('Unauthorized');
+      }
 
-        const idToken = authHeader.split(' ')[1];
-        let decoded;
+      const idToken = authHeader.split(' ')[1];
+      let decoded;
 
-        try {
-          decoded = await auth.verifyIdToken(idToken);
-        } catch (err) {
-          return res.status(401).send('Invalid or expired token');
-        }
+      try {
+        decoded = await auth.verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).send('Invalid or expired token');
+      }
 
-        if (!decoded.admin) {
-          return res.status(403).send('Forbidden');
-        }
+      if (!decoded.admin) {
+        return res.status(403).send('Forbidden');
+      }
 
-        const data = req.body;
-        if (!data || typeof data !== 'object') {
-          return res.status(400).send('Invalid body');
-        }
+      const data = req.body;
+      if (!data || typeof data !== 'object') {
+        return res.status(400).send('Invalid body');
+      }
 
-        const product = {
-          category: data.category,
-          price: data.price,
-          sizes: data.sizes,
-          image: data.image,
-          hoverImage: data.hoverImage,
-          images: Array.isArray(data.images) ? data.images : [],
-          translations: data.translations,
-          fileUrl: data.fileUrl || '',
-          color: data.color || null,
-          group: data.group || '',
-          stock: data.stock || {},
-        };
+      const product = {
+        category: data.category,
+        price: data.price,
+        sizes: data.sizes,
+        image: data.image,
+        hoverImage: data.hoverImage,
+        images: Array.isArray(data.images) ? data.images : [],
+        translations: data.translations,
+        fileUrl: data.fileUrl || '',
+        color: data.color || null,
+        group: data.group || '',
+        stock: data.stock || {},
+      };
 
-        try {
-          await db.collection('products').doc(data.id).set(product, { merge: true });
-          return res.status(200).json({ id: data.id });
-        } catch (err) {
-          console.error('Product save error:', err);
-          return res.status(500).send('Failed to save product');
-        }
-      });
+      try {
+        await db.collection('products').doc(data.id).set(product, { merge: true });
+        return res.status(200).json({ id: data.id });
+      } catch (err) {
+        console.error('Product save error:', err);
+        return res.status(500).send('Failed to save product');
+      }
     });
+  });

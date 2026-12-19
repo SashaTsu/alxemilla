@@ -4,19 +4,19 @@ module.exports = {
     node: true,
     es2021: true,
   },
-  extends: ["google"],
+  extends: ['google'],
   parserOptions: {
     ecmaVersion: 2021,
-    sourceType: "script",
+    sourceType: 'script',
   },
   rules: {
-    "linebreak-style": "off",
-    "quotes": "off",
-    "quote-props": "off",
-    "object-curly-spacing": "off",
-    "max-len": "off",
+    'linebreak-style': 'off',
+    quotes: 'off',
+    'quote-props': 'off',
+    'object-curly-spacing': 'off',
+    'max-len': 'off',
 
-    "no-unused-vars": "off",
-    "require-jsdoc": "off",
+    'no-unused-vars': 'off',
+    'require-jsdoc': 'off',
   },
 };
