@@ -904,6 +904,7 @@ export async function renderOrderForm(
   });
 
   const hasPreSize = preSize && preSize !== 'undefined';
+  const isPaid = getPriceNumber(p) > 0;
   const needsSizeSelect =
     !hasPreSize &&
     p.category !== 'pattern' &&
@@ -939,6 +940,15 @@ export async function renderOrderForm(
       <div class="form-field"><label for="email-input">${escapeHtml(t('order.email'))}</label><input id="email-input" name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="error-email"/><div class="field-error" id="error-email"></div></div>
       <div class="form-field"><label for="comment-input">${escapeHtml(t('order.comment'))}</label><textarea id="comment-input" name="comment" maxlength="500" required aria-describedby="error-comment"></textarea><div class="field-error" id="error-comment"></div></div>
       <div class="form-field"><div id="recaptcha-container" class="recaptcha-loading" aria-busy="true"><span class="recaptcha-spinner" aria-hidden="true"></span></div><div class="field-error" id="error-captcha"></div></div>
+      ${
+        isPaid
+          ? `<div class="payment-note">
+          <p class="payment-note-title">${escapeHtml(t('order.paymentTitle'))}</p>
+          <p>${escapeHtml(t('order.paymentNote'))}</p>
+          <p>${escapeHtml(t('order.paymentSorry'))}</p>
+       </div>`
+          : ''
+      }
       <div id="order-error" class="order-error" role="alert"></div>
       <button type="submit" class="buy-button">
   ${(isPreorder ? t('order.confirmPreorder') : t('order.confirm')).toUpperCase()}
@@ -1053,6 +1063,7 @@ export async function renderOrderForm(
       <div class="container container-narrow">
         <h1 class="order-title-label">${escapeHtml(t('order.thanksTitle'))}</h1>
         <p>${escapeHtml(t('order.thanksBody').replace('{id}', res.id))}</p>
+        ${isPaid ? `<p>${escapeHtml(t('order.thanksPayment'))}</p><p>${escapeHtml(t('order.paymentSorry'))}</p>` : ''}
         <button type="button" class="buy-button" data-nav-to="/">
           ${escapeHtml(t('order.backToProducts'))}
         </button>

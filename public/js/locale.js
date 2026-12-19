@@ -84,7 +84,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `После оформления заказа на товар с размером в наличии, вам на почту придет подтверждение и сообщение о стоимости и примерных сроках доставки. Отправка возможна в день заказа.
 Доставка по Белграду в тот же день.
-Оплата наличными / переводом по номеру карты / перевод по номеру телефона для рублевых переводов по курсу гугла.
+Оплата через PayPal: после подтверждения заказа мы пришлём счёт на ваш email. Если у вас нет аккаунта PayPal, счёт обычно можно оплатить банковской картой без регистрации. Извините, другие способы оплаты пока недоступны.
 
 Вещи под заказ могут отличаться от тех, что на фото, по составу и цвету пряжи и потребуют времени на изготовление необходимого размера. К примеру, кардиган займет 3–4 недели на изготовление и отправку, жилет — 1 неделю. Цвет и состав пряжи обговаривается с заказчиком после 50% предоплаты.`,
     },
@@ -119,6 +119,12 @@ alxemilla@gmail.com`,
       confirmPreorder: 'ПОДТВЕРДИТЬ ПРЕДЗАКАЗ',
       thanksTitle: 'Спасибо за заказ!',
       thanksBody: 'Ваш заказ №{id} принят. Ожидайте письма с деталями на ваш Email.',
+      paymentTitle: 'Оплата через PayPal',
+      paymentNote:
+        'После подтверждения заказа мы пришлём счёт PayPal на ваш email. Если у вас нет аккаунта PayPal, счёт обычно можно оплатить банковской картой без регистрации.',
+      paymentSorry: 'Извините, другие способы оплаты пока недоступны.',
+      thanksPayment:
+        'Счёт PayPal придёт на ваш email после того, как мы проверим заказ. Если у вас нет PayPal, его обычно можно оплатить картой без регистрации.',
       backToProducts: 'Вернуться к товарам',
       nameError: 'Пожалуйста, введите имя',
       emailError: 'Пожалуйста, введите корректный E-mail',
@@ -167,7 +173,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `After placing an order for an item in stock, you’ll receive a confirmation and details about delivery cost and estimated timing by email. Same-day shipping is possible.
 Delivery within Belgrade — same day.
-Payment in cash / bank transfer / phone number transfer (for RUB transfers at Google exchange rate).
+Payment via PayPal: once we confirm your order, we'll send an invoice to your email. If you don't have a PayPal account, you can usually pay the invoice by bank card without signing up. We're sorry, other payment methods aren't available yet.
 
 Made-to-order items may differ in composition and color from the photo and require production time in your selected size. For example, a cardigan takes 3–4 weeks to produce and ship, a vest — about 1 week. Yarn color and composition are discussed with the customer after a 50% prepayment.`,
     },
@@ -202,6 +208,12 @@ Made-to-order items may differ in composition and color from the photo and requi
       confirmPreorder: 'PLACE PREORDER',
       thanksTitle: 'Thank you!',
       thanksBody: "Your order №{id} has been received. You'll get an email shortly.",
+      paymentTitle: 'Payment via PayPal',
+      paymentNote:
+        "Once we confirm your order, we'll send a PayPal invoice to your email. If you don't have a PayPal account, you can usually pay the invoice by bank card without signing up.",
+      paymentSorry: "We're sorry, other payment methods aren't available yet.",
+      thanksPayment:
+        "A PayPal invoice will arrive in your email once we've checked the order. Without a PayPal account you can usually pay it by card without signing up.",
       backToProducts: 'Back to products',
       nameError: 'Please enter your name',
       emailError: 'Please enter a valid email address',
@@ -252,7 +264,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `Nakon porudžbine artikla koji je na stanju, dobićete potvrdu i informacije o ceni i okvirnom roku isporuke putem e-pošte. Slanje je moguće istog dana.
 Dostava u Beogradu — istog dana.
-Plaćanje gotovinom / uplatom na broj kartice / uplatom na broj telefona za rublje po Google kursu.
+Plaćanje preko PayPal-a: kada potvrdimo porudžbinu, poslaćemo vam račun na e-poštu. Ako nemate PayPal nalog, račun obično možete platiti bankovnom karticom bez registracije. Izvinite, drugi načini plaćanja za sada nisu dostupni.
 
 Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i boji prediva i zahtevaju vreme za izradu u željenoj veličini. Na primer, kardigan zahteva 3–4 nedelje za izradu i slanje, prsluk — oko 1 nedelju. Boja i sastav prediva dogovaraju se sa kupcem nakon 50% avansa.`,
     },
@@ -287,6 +299,12 @@ Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i
       confirmPreorder: 'POTVRDI PREDNARUDŽBINU',
       thanksTitle: 'Hvala na porudžbini!',
       thanksBody: 'Vaša porudžbina №{id} je primljena. Očekujte mejl sa detaljima.',
+      paymentTitle: 'Plaćanje preko PayPal-a',
+      paymentNote:
+        'Kada potvrdimo porudžbinu, poslaćemo vam PayPal račun na e-poštu. Ako nemate PayPal nalog, račun obično možete platiti bankovnom karticom bez registracije.',
+      paymentSorry: 'Izvinite, drugi načini plaćanja za sada nisu dostupni.',
+      thanksPayment:
+        'PayPal račun stići će na vašu e-poštu kada proverimo porudžbinu. Ako nemate PayPal, obično ga možete platiti karticom bez registracije.',
       backToProducts: 'Povratak na proizvode',
       nameError: 'Unesite ime',
       emailError: 'Unesite ispravnu e-poštu',

@@ -511,6 +511,26 @@ a.card {
   margin-bottom: 2px !important;
   resize: vertical;
 }
+.payment-note {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  background: #fafafa;
+  font-size: 0.93rem;
+  line-height: 1.4;
+  color: #333;
+}
+.payment-note p {
+  margin: 0 0 4px;
+}
+.payment-note p:last-child {
+  margin-bottom: 0;
+}
+.payment-note-title {
+  font-weight: 600;
+  color: #222;
+}
 .order-form .recaptcha-container {
   margin: 5px 0 3px 0 !important;
   padding: 0 !important;
