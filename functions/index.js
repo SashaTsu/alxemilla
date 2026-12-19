@@ -95,6 +95,33 @@ function allowMethods(req, res, methods) {
   return false;
 }
 
+// Short, readable order numbers such as "K7P3QX": no 0/O or 1/I/L to mix up.
+const ORDER_ID_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const ORDER_ID_LENGTH = 6;
+
+function newOrderId() {
+  let id = '';
+  for (let i = 0; i < ORDER_ID_LENGTH; i++) {
+    id += ORDER_ID_ALPHABET[crypto.randomInt(ORDER_ID_ALPHABET.length)];
+  }
+  return id;
+}
+
+// Saves the order under a new short id; create() fails if the id is taken,
+// so a rare collision is retried instead of overwriting another order.
+async function saveOrder(orderData) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const ref = db.collection('orders').doc(newOrderId());
+    try {
+      await ref.create(orderData);
+      return ref;
+    } catch (err) {
+      if (err.code !== 6) throw err; // 6 = ALREADY_EXISTS
+    }
+  }
+  throw new Error('Could not pick a free order id');
+}
+
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
   const right = Buffer.from(String(b));
@@ -293,7 +320,7 @@ exports.createOrder = functions
         if (orderColor) orderData.color = orderColor;
         if (preorder) orderData.preorder = true;
 
-        const ref = await db.collection('orders').add(orderData);
+        const ref = await saveOrder(orderData);
         const orderId = ref.id;
 
         // --- 7. Письмо админу ---
