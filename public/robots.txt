@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin
+Disallow: /order/
+
+Sitemap: https://alxemilla.com/sitemap.xml

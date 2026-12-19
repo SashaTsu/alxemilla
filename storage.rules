@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// Product images are uploaded from the /admin page by a signed-in user with
+// the `admin` custom claim. Everything else is read-only for the browser.
+// Files are served through download URLs; `get` (not `list`) is allowed so
+// nobody can enumerate the bucket.
+// NOTE: no GitHub workflow deploys this file yet. Compare it with the rules in
+// the Firebase console before deploying it.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /products/{productId}/{allPaths=**} {
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && request.auth.token.admin == true
+        && request.resource.size < 20 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|webp)');
+    }
+  }
+}

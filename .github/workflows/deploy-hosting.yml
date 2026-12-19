@@ -6,6 +6,7 @@ on:
     paths:
       - 'public/**'
       - 'firebase.json'
+      - 'scripts/generate-sitemap.js'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/deploy-hosting.yml'
@@ -33,6 +34,9 @@ jobs:
 
       - name: Build (format + minify)
         run: npm run build
+
+      - name: Generate sitemap.xml from the live catalog
+        run: node scripts/generate-sitemap.js
 
       - name: Install Firebase CLI
         run: npm i -g firebase-tools

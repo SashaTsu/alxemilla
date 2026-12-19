@@ -10,11 +10,26 @@
     "public": "public",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
-      { "source": "/getProducts", "function": "getProducts" },
-      { "source": "/getProduct", "function": "getProduct" },
-      { "source": "/addOrUpdateProduct", "function": "addOrUpdateProduct" },
-      { "source": "/createOrder", "function": "createOrder" },
-      { "source": "**", "destination": "/index.html" }
+      {
+        "source": "/getProducts",
+        "function": "getProducts"
+      },
+      {
+        "source": "/getProduct",
+        "function": "getProduct"
+      },
+      {
+        "source": "/addOrUpdateProduct",
+        "function": "addOrUpdateProduct"
+      },
+      {
+        "source": "/createOrder",
+        "function": "createOrder"
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
     ],
     "headers": [
       {
@@ -40,7 +55,7 @@
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "public, max-age=3600"
+            "value": "no-cache"
           }
         ]
       },
@@ -49,7 +64,7 @@
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "public, max-age=3600"
+            "value": "no-cache"
           }
         ]
       },
@@ -58,7 +73,25 @@
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "public, max-age=0, must-revalidate"
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "regex": "^/[^.]*$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/@(robots.txt|sitemap.xml)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600"
           }
         ]
       },
@@ -67,7 +100,7 @@
         "headers": [
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googleapis.com https://www.google.com 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: https://firebasestorage.googleapis.com; connect-src 'self' https://www.googleapis.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://us-central1-knitting-shop-7526c.cloudfunctions.net https://europe-west1-knitting-shop-7526c.cloudfunctions.net https://firebasestorage.googleapis.com https://www.google.com https://www.gstatic.com; frame-src https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;"
+            "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' http://localhost:5001 https://www.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://europe-west1-knitting-shop-7526c.cloudfunctions.net https://firebasestorage.googleapis.com https://www.google.com https://www.gstatic.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://knitting-shop-7526c.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
           },
           {
             "key": "X-Frame-Options",
@@ -80,6 +113,10 @@
           {
             "key": "Referrer-Policy",
             "value": "no-referrer"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), microphone=(), geolocation=(), payment=()"
           }
         ]
       }
@@ -87,10 +124,24 @@
   },
   "emulators": {
     "singleProjectMode": true,
-    "auth": { "port": 9099 },
-    "functions": { "port": 5001 },
-    "firestore": { "port": 8080 },
-    "hosting": { "port": 5000 },
-    "ui": { "enabled": true, "port": 4000 }
+    "auth": {
+      "port": 9099
+    },
+    "functions": {
+      "port": 5001
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    }
+  },
+  "storage": {
+    "rules": "storage.rules"
   }
 }
