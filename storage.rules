@@ -6,8 +6,7 @@ rules_version = '2';
 //      signed-in user (email sign-up is open in Firebase Auth, so anyone
 //      could create an account and overwrite product images).
 //   2. `read` became `get`: files open by URL, but nobody can list folders.
-// NOTE: no GitHub workflow deploys this file. Deploying it is a production
-// change that needs the owner's approval.
+// Deployed by .github/workflows/deploy-storage-rules.yml on push to main.
 service firebase.storage {
   match /b/{bucket}/o {
 
