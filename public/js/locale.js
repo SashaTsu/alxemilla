@@ -84,7 +84,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `После оформления заказа на товар с размером в наличии, вам на почту придет подтверждение и сообщение о стоимости и примерных сроках доставки. Отправка возможна в день заказа.
 Доставка по Белграду в тот же день.
-Оплата через PayPal: после подтверждения заказа мы пришлём счёт на ваш email. Если у вас нет аккаунта PayPal, счёт обычно можно оплатить банковской картой без регистрации. Извините, другие способы оплаты пока недоступны.
+Оплата через PayPal: после подтверждения заказа мы пришлём запрос на оплату на ваш email. Если у вас нет аккаунта PayPal, его можно бесплатно создать при оплате и привязать к нему банковскую карту. Извините, другие способы оплаты пока недоступны.
 
 Вещи под заказ могут отличаться от тех, что на фото, по составу и цвету пряжи и потребуют времени на изготовление необходимого размера. К примеру, кардиган займет 3–4 недели на изготовление и отправку, жилет — 1 неделю. Цвет и состав пряжи обговаривается с заказчиком после 50% предоплаты.`,
     },
@@ -121,10 +121,10 @@ alxemilla@gmail.com`,
       thanksBody: 'Ваш заказ №{id} принят. Ожидайте письма с деталями на ваш Email.',
       paymentTitle: 'Оплата через PayPal',
       paymentNote:
-        'После подтверждения заказа мы пришлём счёт PayPal на ваш email. Если у вас нет аккаунта PayPal, счёт обычно можно оплатить банковской картой без регистрации.',
+        'После подтверждения заказа мы пришлём запрос на оплату через PayPal на ваш email. Если у вас нет аккаунта PayPal, его можно бесплатно создать при оплате и привязать к нему банковскую карту.',
       paymentSorry: 'Извините, другие способы оплаты пока недоступны.',
       thanksPayment:
-        'Счёт PayPal придёт на ваш email после того, как мы проверим заказ. Если у вас нет PayPal, его обычно можно оплатить картой без регистрации.',
+        'Запрос на оплату через PayPal придёт на ваш email после того, как мы проверим заказ. Если у вас нет PayPal, аккаунт можно бесплатно создать при оплате.',
       backToProducts: 'Вернуться к товарам',
       nameError: 'Пожалуйста, введите имя',
       emailError: 'Пожалуйста, введите корректный E-mail',
@@ -173,7 +173,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `After placing an order for an item in stock, you’ll receive a confirmation and details about delivery cost and estimated timing by email. Same-day shipping is possible.
 Delivery within Belgrade — same day.
-Payment via PayPal: once we confirm your order, we'll send an invoice to your email. If you don't have a PayPal account, you can usually pay the invoice by bank card without signing up. We're sorry, other payment methods aren't available yet.
+Payment via PayPal: once we confirm your order, we'll send a payment request to your email. If you don't have a PayPal account, you can create one for free when paying and link your bank card to it. We're sorry, other payment methods aren't available yet.
 
 Made-to-order items may differ in composition and color from the photo and require production time in your selected size. For example, a cardigan takes 3–4 weeks to produce and ship, a vest — about 1 week. Yarn color and composition are discussed with the customer after a 50% prepayment.`,
     },
@@ -210,10 +210,10 @@ Made-to-order items may differ in composition and color from the photo and requi
       thanksBody: "Your order №{id} has been received. You'll get an email shortly.",
       paymentTitle: 'Payment via PayPal',
       paymentNote:
-        "Once we confirm your order, we'll send a PayPal invoice to your email. If you don't have a PayPal account, you can usually pay the invoice by bank card without signing up.",
+        "Once we confirm your order, we'll send a PayPal payment request to your email. If you don't have a PayPal account, you can create one for free when paying and link your bank card to it.",
       paymentSorry: "We're sorry, other payment methods aren't available yet.",
       thanksPayment:
-        "A PayPal invoice will arrive in your email once we've checked the order. Without a PayPal account you can usually pay it by card without signing up.",
+        "A PayPal payment request will arrive in your email once we've checked the order. If you don't have PayPal, you can create an account for free when paying.",
       backToProducts: 'Back to products',
       nameError: 'Please enter your name',
       emailError: 'Please enter a valid email address',
@@ -264,7 +264,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `Nakon porudžbine artikla koji je na stanju, dobićete potvrdu i informacije o ceni i okvirnom roku isporuke putem e-pošte. Slanje je moguće istog dana.
 Dostava u Beogradu — istog dana.
-Plaćanje preko PayPal-a: kada potvrdimo porudžbinu, poslaćemo vam račun na e-poštu. Ako nemate PayPal nalog, račun obično možete platiti bankovnom karticom bez registracije. Izvinite, drugi načini plaćanja za sada nisu dostupni.
+Plaćanje preko PayPal-a: kada potvrdimo porudžbinu, poslaćemo vam zahtev za plaćanje na e-poštu. Ako nemate PayPal nalog, možete ga besplatno napraviti prilikom plaćanja i povezati sa bankovnom karticom. Izvinite, drugi načini plaćanja za sada nisu dostupni.
 
 Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i boji prediva i zahtevaju vreme za izradu u željenoj veličini. Na primer, kardigan zahteva 3–4 nedelje za izradu i slanje, prsluk — oko 1 nedelju. Boja i sastav prediva dogovaraju se sa kupcem nakon 50% avansa.`,
     },
@@ -301,10 +301,10 @@ Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i
       thanksBody: 'Vaša porudžbina №{id} je primljena. Očekujte mejl sa detaljima.',
       paymentTitle: 'Plaćanje preko PayPal-a',
       paymentNote:
-        'Kada potvrdimo porudžbinu, poslaćemo vam PayPal račun na e-poštu. Ako nemate PayPal nalog, račun obično možete platiti bankovnom karticom bez registracije.',
+        'Kada potvrdimo porudžbinu, poslaćemo vam zahtev za plaćanje preko PayPal-a na e-poštu. Ako nemate PayPal nalog, možete ga besplatno napraviti prilikom plaćanja i povezati sa bankovnom karticom.',
       paymentSorry: 'Izvinite, drugi načini plaćanja za sada nisu dostupni.',
       thanksPayment:
-        'PayPal račun stići će na vašu e-poštu kada proverimo porudžbinu. Ako nemate PayPal, obično ga možete platiti karticom bez registracije.',
+        'Zahtev za plaćanje preko PayPal-a stići će na vašu e-poštu kada proverimo porudžbinu. Ako nemate PayPal, nalog možete besplatno napraviti prilikom plaćanja.',
       backToProducts: 'Povratak na proizvode',
       nameError: 'Unesite ime',
       emailError: 'Unesite ispravnu e-poštu',
