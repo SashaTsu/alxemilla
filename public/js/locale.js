@@ -2,8 +2,32 @@
 
 export const supported = ['ru', 'en', 'sr'];
 
-let currentLang = localStorage.getItem('lang') || 'ru';
-if (!supported.includes(currentLang)) currentLang = 'ru';
+// On the first visit pick the language from the browser: Russian for
+// ru/uk/be, Serbian for the Serbo-Croatian family, English otherwise.
+function detectLang() {
+  const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const raw of langs) {
+    const code = String(raw || '')
+      .toLowerCase()
+      .split('-')[0];
+    if (['ru', 'uk', 'be'].includes(code)) return 'ru';
+    if (['sr', 'hr', 'bs', 'sh', 'cnr'].includes(code)) return 'sr';
+    if (code === 'en') return 'en';
+  }
+  return 'en';
+}
+
+function readStoredLang() {
+  try {
+    return localStorage.getItem('lang');
+  } catch {
+    return null;
+  }
+}
+
+let currentLang = readStoredLang();
+if (!supported.includes(currentLang)) currentLang = detectLang();
+document.documentElement.lang = currentLang;
 
 export function getCurrentLang() {
   return currentLang;
@@ -12,11 +36,32 @@ export function getCurrentLang() {
 export function changeLang(lang) {
   if (!supported.includes(lang)) return;
   currentLang = lang;
-  localStorage.setItem('lang', lang);
+  document.documentElement.lang = lang;
+  try {
+    localStorage.setItem('lang', lang);
+  } catch {
+    // Private mode: the choice lasts until the page is closed.
+  }
 }
 
 export const locales = {
   ru: {
+    meta: {
+      siteTitle: 'alxemilla — вязаная одежда и описания',
+      siteDescription:
+        'Вязаная одежда ручной работы из мохера и описания для вязания от дизайнера alxemilla. Доставка по Белграду и почтой.',
+      notFound: 'Товар не найден',
+    },
+    common: {
+      loading: 'Загрузка…',
+      loadError:
+        'Не удалось загрузить данные. Проверьте соединение и попробуйте ещё раз.',
+      retry: 'Попробовать снова',
+      menu: 'Меню',
+      close: 'Закрыть',
+      language: 'Язык',
+      photo: 'фото {n}',
+    },
     about: {
       text: `Привет =)
 
@@ -78,6 +123,7 @@ alxemilla@gmail.com`,
       nameError: 'Пожалуйста, введите имя',
       emailError: 'Пожалуйста, введите корректный E-mail',
       commentError: 'Пожалуйста, оставьте комментарий',
+      sizeError: 'Пожалуйста, выберите размер',
       captchaError: 'Пожалуйста, подтвердите капчу',
       captchaLoading: 'Проверка ещё загружается…',
       captchaLoadError: 'Не удалось загрузить проверку. Обновите страницу.',
@@ -85,6 +131,21 @@ alxemilla@gmail.com`,
     },
   },
   en: {
+    meta: {
+      siteTitle: 'alxemilla — knitwear and knitting patterns',
+      siteDescription:
+        'Handmade mohair knitwear and knitting patterns by designer alxemilla. Delivery in Belgrade and by post.',
+      notFound: 'Product not found',
+    },
+    common: {
+      loading: 'Loading…',
+      loadError: 'Could not load the data. Check your connection and try again.',
+      retry: 'Try again',
+      menu: 'Menu',
+      close: 'Close',
+      language: 'Language',
+      photo: 'photo {n}',
+    },
     about: {
       text: `Hi =)
 
@@ -145,6 +206,7 @@ Made-to-order items may differ in composition and color from the photo and requi
       nameError: 'Please enter your name',
       emailError: 'Please enter a valid email address',
       commentError: 'Please enter a comment',
+      sizeError: 'Please choose a size',
       captchaError: 'Please complete the captcha',
       captchaLoading: 'The verification is still loading…',
       captchaLoadError: 'The verification could not load. Please refresh the page.',
@@ -152,6 +214,21 @@ Made-to-order items may differ in composition and color from the photo and requi
     },
   },
   sr: {
+    meta: {
+      siteTitle: 'alxemilla — pletena odeća i opisi za pletenje',
+      siteDescription:
+        'Ručno pletena odeća od mohera i opisi za pletenje dizajnerke alxemilla. Dostava u Beogradu i poštom.',
+      notFound: 'Proizvod nije pronađen',
+    },
+    common: {
+      loading: 'Učitavanje…',
+      loadError: 'Podaci nisu učitani. Proverite vezu i pokušajte ponovo.',
+      retry: 'Pokušaj ponovo',
+      menu: 'Meni',
+      close: 'Zatvori',
+      language: 'Jezik',
+      photo: 'fotografija {n}',
+    },
     about: {
       text: `Zdravo =)
 
@@ -209,11 +286,12 @@ Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i
       confirm: 'POTVRDI PORUDŽBINU',
       confirmPreorder: 'POTVRDI PREDNARUDŽBINU',
       thanksTitle: 'Hvala na porudžbini!',
-      thanksBody: 'Vaša porudžbina №{id} je primljena. Očekujte mejл sa detaljima.',
+      thanksBody: 'Vaša porudžbina №{id} je primljena. Očekujte mejl sa detaljima.',
       backToProducts: 'Povratak na proizvode',
       nameError: 'Unesite ime',
       emailError: 'Unesite ispravnu e-poštu',
       commentError: 'Unesite komentar',
+      sizeError: 'Izaberite veličinu',
       captchaError: 'Molimo potvrdite kapču',
       captchaLoading: 'Provera se još učitava…',
       captchaLoadError: 'Provera nije učitana. Osvežite stranicu.',

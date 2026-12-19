@@ -1,4 +1,10 @@
-import { getStorage, ref, uploadBytes, getDownloadURL } from './firebase.js';
+import {
+  getStorage,
+  ref,
+  uploadBytes,
+  getDownloadURL,
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js';
+import { app } from './firebase.js';
 
 const CACHE_CONTROL = 'public,max-age=31536000,immutable';
 const WEBP_WIDTHS = [480, 960, 1600];
@@ -96,7 +102,7 @@ export async function uploadOptimizedProductImage(file, productId, role = 'image
   const productPath = safeSegment(productId, 'product');
   const rolePath = safeSegment(role, 'image');
   const originalName = safeSegment(file.name, 'original.jpg');
-  const storage = getStorage();
+  const storage = getStorage(app);
 
   const originalRef = ref(
     storage,

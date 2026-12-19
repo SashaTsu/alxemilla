@@ -4,34 +4,52 @@
     <base href="/" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>alxemilla — вязаная одежда и описания</title>
+    <meta
+      name="description"
+      content="Вязаная одежда ручной работы из мохера и описания для вязания от дизайнера alxemilla. Доставка по Белграду и почтой."
+    />
+    <link rel="canonical" href="https://alxemilla.com/" />
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="alxemilla" />
     <meta property="og:url" content="https://alxemilla.com/" />
-    <meta property="og:title" content="alxemilla" />
-    <meta property="og:description" content="alxemilla" />
+    <meta property="og:title" content="alxemilla — вязаная одежда и описания" />
+    <meta
+      property="og:description"
+      content="Вязаная одежда ручной работы из мохера и описания для вязания от дизайнера alxemilla."
+    />
     <meta property="og:image" content="https://alxemilla.com/assets/images/logo.png" />
     <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="627" />
-    <title>alxemilla</title>
-    <link rel="icon" href="/favicon.png" type="image/x-icon" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="alxemilla" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="stylesheet" href="/style.min.css" />
     <link rel="preconnect" href="https://firebasestorage.googleapis.com" />
-    <link rel="preconnect" href="https://www.google.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Source+Code+Variable:wght@200..700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@200..700&display=swap"
       rel="stylesheet"
     />
     <!-- Фолбэк для некоторых мессенджеров -->
     <link rel="image_src" href="https://alxemilla.com/assets/images/logo.png" />
   </head>
   <body>
-    <!-- Бургер-кнопка -->
-    <button id="burger" class="burger-button">☰</button>
+    <button
+      id="burger"
+      class="burger-button"
+      type="button"
+      aria-label="Меню"
+      aria-controls="sidebar"
+      aria-expanded="false"
+    >
+      ☰
+    </button>
 
     <div class="sidebar" id="sidebar"></div>
-    <div id="app"></div>
+    <main id="app"></main>
 
     <!-- SPA; Firebase Auth и reCAPTCHA загружаются только когда нужны. -->
     <script type="module" src="/js/main.min.js"></script>

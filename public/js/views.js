@@ -1,3 +1,9 @@
+import { fetchProducts, fetchProduct, submitOrder } from './api.js';
+import { t, tColor, getCurrentLang } from './locale.js';
+
+const SITE_ORIGIN = 'https://alxemilla.com';
+export const CATEGORIES = ['clothing', 'bags', 'pattern'];
+
 function getPriceNumber(p) {
   // Получить число из строки (например, "1500 €" => 1500, "0" => 0)
   if (typeof p.price === 'number') return p.price;
@@ -14,49 +20,51 @@ function getColorTitle(c) {
   if (typeof c === 'object' && c.name) return c.name;
   return String(c);
 }
-import { fetchProducts, fetchProduct, submitOrder } from './api.js';
-import { t, tColor, tFormat } from './locale.js';
-// Firebase Storage static assets
+
+// Static assets. The logo is served from Hosting (small, cached for a year);
+// the social icons stay in Firebase Storage.
+const STORAGE_ICONS =
+  'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2F';
 const ASSETS = {
   logo: {
-    avif: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Flogo.avif?alt=media',
-    webp: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Flogo.webp?alt=media',
-    png: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Flogo.png?alt=media',
+    avif: '/assets/images/logo-280.avif',
+    webp: '/assets/images/logo-280.webp',
+    png: '/assets/images/logo-280.png',
   },
   instagram: {
-    avif: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Finstagram.avif?alt=media',
-    webp: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Finstagram.webp?alt=media',
-    jpg: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Finstagram.jpg?alt=media',
+    avif: `${STORAGE_ICONS}instagram.avif?alt=media`,
+    webp: `${STORAGE_ICONS}instagram.webp?alt=media`,
+    jpg: `${STORAGE_ICONS}instagram.jpg?alt=media`,
   },
   gmail: {
-    avif: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fgmail.avif?alt=media',
-    webp: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fgmail.webp?alt=media',
-    png: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fgmail.png?alt=media',
+    avif: `${STORAGE_ICONS}gmail.avif?alt=media`,
+    webp: `${STORAGE_ICONS}gmail.webp?alt=media`,
+    png: `${STORAGE_ICONS}gmail.png?alt=media`,
   },
   etsy: {
-    avif: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fetsy.avif?alt=media',
-    webp: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fetsy.webp?alt=media',
-    png: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fetsy.png?alt=media',
+    avif: `${STORAGE_ICONS}etsy.avif?alt=media`,
+    webp: `${STORAGE_ICONS}etsy.webp?alt=media`,
+    png: `${STORAGE_ICONS}etsy.png?alt=media`,
   },
   ravelry: {
-    avif: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fravelry.avif?alt=media',
-    webp: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fravelry.webp?alt=media',
-    jpg: 'https://firebasestorage.googleapis.com/v0/b/knitting-shop-7526c.firebasestorage.app/o/icons_and_logo%2Fravelry.jpg?alt=media',
+    avif: `${STORAGE_ICONS}ravelry.avif?alt=media`,
+    webp: `${STORAGE_ICONS}ravelry.webp?alt=media`,
+    jpg: `${STORAGE_ICONS}ravelry.jpg?alt=media`,
   },
 };
 
-function pictureHTML(srcs, alt, cls, w, h) {
+function pictureHTML(srcs, alt, cls, w, h, loading = 'lazy') {
   return `
     <picture>
       ${srcs.avif ? `<source srcset="${srcs.avif}" type="image/avif">` : ''}
       ${srcs.webp ? `<source srcset="${srcs.webp}" type="image/webp">` : ''}
       <img src="${srcs.jpg || srcs.png}"
-           alt="${alt}"
+           alt="${escapeHtml(alt)}"
            ${cls ? `class="${cls}"` : ''}
            ${w ? `width="${w}"` : ''}
            ${h ? `height="${h}"` : ''}
            style="border-radius:8px;"
-           loading="lazy"
+           loading="${loading}"
            decoding="async">
     </picture>
   `;
@@ -66,12 +74,28 @@ const CATALOG_IMAGE_SIZES =
   '(max-width: 480px) calc(100vw - 80px), (max-width: 768px) calc(50vw - 40px), (max-width: 1024px) calc(33vw - 40px), 285px';
 const PRODUCT_IMAGE_SIZES = '(max-width: 600px) 72vw, (max-width: 1024px) 100vw, 720px';
 
-function escapeAttribute(value) {
+function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+const escapeAttribute = escapeHtml;
+
+function multilineHtml(text) {
+  return escapeHtml(text).split('\n').join('<br>');
+}
+
+// Only allow plain colour values in inline styles (hex, rgb(), named colours).
+function safeColor(value) {
+  const v = String(value || '').trim();
+  return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i.test(v) ? v : '#eee';
+}
+
+function productPath(id) {
+  return `/product/${encodeURIComponent(id)}`;
 }
 
 function getImageUrl(image) {
@@ -189,61 +213,216 @@ function loadRecaptcha() {
   return recaptchaPromise;
 }
 
-function getImageMeta(url) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.src = url;
-    img.onload = () =>
-      resolve({ url, width: img.naturalWidth, height: img.naturalHeight });
-    img.onerror = reject;
+// ——— Page metadata (title, description, canonical, robots) ———
+
+function setMetaContent(selector, attr, key, value) {
+  let el = document.head.querySelector(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', value);
+}
+
+function setPageMeta({ title = '', description = '', path = '/', noindex = false } = {}) {
+  const fullTitle = title ? `${title} — alxemilla` : t('meta.siteTitle');
+  const desc = (description || t('meta.siteDescription'))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+  const url = `${SITE_ORIGIN}${path}`;
+  document.title = fullTitle;
+  setMetaContent('meta[name="description"]', 'name', 'description', desc);
+  setMetaContent('meta[property="og:title"]', 'property', 'og:title', fullTitle);
+  setMetaContent('meta[property="og:description"]', 'property', 'og:description', desc);
+  setMetaContent('meta[property="og:url"]', 'property', 'og:url', url);
+  setMetaContent(
+    'meta[name="robots"]',
+    'name',
+    'robots',
+    noindex ? 'noindex' : 'index, follow',
+  );
+  let canonical = document.head.querySelector('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.appendChild(canonical);
+  }
+  canonical.href = url;
+  setStructuredData(null);
+}
+
+function setStructuredData(data) {
+  let script = document.getElementById('structured-data');
+  if (!data) {
+    script?.remove();
+    return;
+  }
+  if (!script) {
+    script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = 'structured-data';
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+// ——— Routing ———
+// Every view renders only; history is handled here so that direct links,
+// reloads, Back/Forward and language switches all go through one place.
+
+let renderSeq = 0;
+function startRender() {
+  renderSeq += 1;
+  return renderSeq;
+}
+function isStale(seq) {
+  return seq !== renderSeq;
+}
+
+function getApp() {
+  const app = document.getElementById('app');
+  app.className = '';
+  return app;
+}
+
+function renderStatus(app, message, retry) {
+  app.innerHTML = `
+    <div class="container">
+      <p class="page-status" role="status">${escapeHtml(message)}</p>
+      ${retry ? `<button type="button" class="back-button" id="page-retry">${escapeHtml(t('common.retry'))}</button>` : ''}
+    </div>`;
+  app.setAttribute('aria-busy', retry ? 'false' : 'true');
+  if (retry) document.getElementById('page-retry').addEventListener('click', retry);
+}
+
+function renderLoadError(app, seq, retry) {
+  if (isStale(seq)) return;
+  app.removeAttribute('aria-busy');
+  renderStatus(app, t('common.loadError'), retry);
+}
+
+function finishRender(app) {
+  app.removeAttribute('aria-busy');
+}
+
+// Show "Loading…" only if the data takes noticeably long, so cached
+// navigation does not flash.
+function showLoadingLater(app, seq) {
+  const timer = setTimeout(() => {
+    if (!isStale(seq)) renderStatus(app, t('common.loading'));
+  }, 250);
+  return () => clearTimeout(timer);
+}
+
+export function renderRoute(path = location.pathname, state = history.state || {}) {
+  closeProductTabModal();
+  if (path.startsWith('/product/')) {
+    return showProduct(safeDecode(path.slice('/product/'.length)));
+  }
+  if (path.startsWith('/order/')) {
+    return renderOrderForm(
+      safeDecode(path.slice('/order/'.length)),
+      state?.size,
+      state?.color,
+      state?.preorder,
+    );
+  }
+  if (path === '/about') return renderAbout();
+  if (path === '/delivery') return renderDelivery();
+  const category = path.replace(/^\/|\/$/g, '');
+  if (CATEGORIES.includes(category)) return renderProductList(category);
+  if (path !== '/') history.replaceState({}, '', '/');
+  return renderProductList(null);
+}
+
+function safeDecode(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+export function navigate(path, state = {}) {
+  if (location.pathname === path) history.replaceState(state, '', path);
+  else history.pushState(state, '', path);
+  renderRoute(path, state);
+  updateNavCurrent();
+  window.scrollTo(0, 0);
+}
+
+export function updateNavCurrent() {
+  document.querySelectorAll('.sidebar-menu a[data-nav]').forEach((a) => {
+    if (a.getAttribute('href') === location.pathname)
+      a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   });
 }
 
-let app;
+// ——— Sidebar ———
 
 export function renderSidebar() {
   const user = window.currentUser || null;
+  const lang = getCurrentLang();
+  const path = location.pathname;
+  const item = (href, label) =>
+    `<li><a href="${href}" data-nav${path === href ? ' aria-current="page"' : ''}>${escapeHtml(label.toUpperCase())}</a></li>`;
   document.querySelector('.sidebar').innerHTML = `
-    <button class="burger-button" id="burger" aria-label="Меню">&#9776;</button>
-    <!-- 1. Логотип -->
 <div class="sidebar-header">
-  <a href="/">
-    ${pictureHTML(ASSETS.logo, 'Alxemilla Logo', 'sidebar-logo')}
+  <a href="/" data-nav>
+    ${pictureHTML(ASSETS.logo, 'Alxemilla', 'sidebar-logo', 140, 160, 'eager')}
   </a>
 </div>
-<div class="lang-switcher">
-        <button data-lang="ru" onclick="setLanguage('ru')">RU</button>
-        <button data-lang="en" onclick="setLanguage('en')">EN</button>
-        <button data-lang="sr" onclick="setLanguage('sr')">SR</button>
-      </div>
+<div class="lang-switcher" role="group" aria-label="${escapeHtml(t('common.language'))}">
+  ${['ru', 'en', 'sr']
+    .map(
+      (code) =>
+        `<button type="button" data-lang="${code}" lang="${code}" aria-pressed="${code === lang}"${code === lang ? ' class="active"' : ''}>${code.toUpperCase()}</button>`,
+    )
+    .join('')}
+</div>
 
-    <!-- 2. Меню скроллится отдельно -->
-    <div class="sidebar-menu">
-      <ul>
-  <li><a href="/" onclick="renderProductList();return false;">${t('menu.all').toUpperCase()}</a></li>
-  <li><a href="/clothing" onclick="renderProductList('clothing');return false;">${t('menu.clothing').toUpperCase()}</a></li>
-  <li><a href="/bags" onclick="renderProductList('bags');return false;">${t('menu.bags').toUpperCase()}</a></li>
-  <li><a href="/pattern" onclick="renderProductList('pattern');return false;">${t('menu.pattern').toUpperCase()}</a></li>
-  <li><a href="/about" onclick="renderAbout();return false;">${t('menu.about').toUpperCase()}</a></li>
-  <li><a href="/delivery" onclick="renderDelivery();return false;">${t('menu.delivery').toUpperCase()}</a></li>
-  ${user ? `<li><a href="/admin">Добавить товар</a></li>` : ''}
-</ul>
-    </div>
-
-
+<nav class="sidebar-menu" aria-label="${escapeHtml(t('common.menu'))}">
+  <ul>
+    ${item('/', t('menu.all'))}
+    ${item('/clothing', t('menu.clothing'))}
+    ${item('/bags', t('menu.bags'))}
+    ${item('/pattern', t('menu.pattern'))}
+    ${item('/about', t('menu.about'))}
+    ${item('/delivery', t('menu.delivery'))}
+    ${user ? `<li><a href="/admin">Добавить товар</a></li>` : ''}
+  </ul>
+</nav>
   `;
+  const burger = document.getElementById('burger');
+  if (burger) burger.setAttribute('aria-label', t('common.menu'));
 }
 
-export async function renderProductList(category = null, updateHistory = true) {
-  const app = document.getElementById('app');
-  app.className = '';
-  if (updateHistory) {
-    history.pushState({ name: 'list', category }, '', category ? `/${category}` : '/');
-  }
-  window.currentView = { name: 'list', category };
+// ——— Catalog ———
 
-  const lang = localStorage.getItem('lang') || 'ru';
-  const products = await fetchProducts(category);
+export async function renderProductList(category = null) {
+  const seq = startRender();
+  const app = getApp();
+  const lang = getCurrentLang();
+  setPageMeta({
+    title: category ? t(`menu.${category}`) : '',
+    path: category ? `/${category}` : '/',
+  });
+
+  const cancelLoading = showLoadingLater(app, seq);
+  let products;
+  try {
+    products = await fetchProducts(category);
+  } catch (error) {
+    cancelLoading();
+    console.error(error);
+    return renderLoadError(app, seq, () => renderProductList(category));
+  }
+  cancelLoading();
+  if (isStale(seq)) return;
+  finishRender(app);
 
   app.innerHTML = `
   <div class="container">
@@ -255,7 +434,7 @@ export async function renderProductList(category = null, updateHistory = true) {
           const title = p.translations?.[lang]?.title || '';
 
           return `
-<div class="card" onclick="showProduct('${p.id}');return false;" tabindex="0">
+<a class="card" href="${productPath(p.id)}" data-nav>
   <div class="card-image">
     ${renderProductImage(thumb, {
       alt: title,
@@ -278,10 +457,10 @@ export async function renderProductList(category = null, updateHistory = true) {
     }
   </div>
   <div class="card-info">
-    <div class="card-title">${title}</div>
-    <div class="card-price">${getPriceNumber(p) === 0 ? t('product.free') : p.price}</div>
+    <div class="card-title">${escapeHtml(title)}</div>
+    <div class="card-price">${getPriceNumber(p) === 0 ? t('product.free') : escapeHtml(p.price)}</div>
   </div>
-</div>
+</a>
 `;
         })
         .join('')}
@@ -307,27 +486,153 @@ export async function renderProductList(category = null, updateHistory = true) {
   });
 }
 
-export async function showProduct(id) {
-  if (!window.currentView || window.currentView.id !== id) {
-  }
-  const app = document.getElementById('app');
-  app.className = '';
-  if (location.pathname !== `/product/${id}`) {
-    history.pushState({ name: 'product', id }, '', `/product/${id}`);
-  }
-  window.currentView = { name: 'product', id };
+// ——— Product tab modal (materials / size chart) ———
 
-  const productsPromise = fetchProducts();
-  const p = await fetchProduct(id);
-  if (!p) return renderProductList();
+let modalReturnFocus = null;
+
+function closeProductTabModal() {
+  const modal = document.querySelector('.product-tab-modal');
+  if (!modal) return;
+  modal.remove();
+  document.removeEventListener('keydown', onModalKeydown);
+  if (modalReturnFocus?.isConnected) modalReturnFocus.focus();
+  modalReturnFocus = null;
+}
+
+function onModalKeydown(e) {
+  const modal = document.querySelector('.product-tab-modal');
+  if (!modal) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeProductTabModal();
+    return;
+  }
+  if (e.key !== 'Tab') return;
+  const focusable = [
+    ...modal.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])'),
+  ];
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+function openProductTabModal(productTabs, selectedKey = 'materials') {
+  let modal = document.querySelector('.product-tab-modal');
+  if (!modal) {
+    modalReturnFocus = document.activeElement;
+    modal = document.createElement('div');
+    modal.className = 'product-tab-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'product-tab-modal-title');
+    modal.innerHTML = `
+      <div class="product-tab-modal-bg"></div>
+      <div class="product-tab-modal-panel">
+        <button type="button" class="product-tab-modal-close" aria-label="${escapeHtml(t('common.close'))}">&times;</button>
+        <div class="product-tab-modal-header" id="product-tab-modal-title">${escapeHtml(t('product.productInfo'))}</div>
+        <div class="product-tab-modal-nav" role="tablist"></div>
+        <div class="product-tab-modal-content" role="tabpanel" tabindex="0"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelector('.product-tab-modal-close').onclick = closeProductTabModal;
+    modal.querySelector('.product-tab-modal-bg').onclick = closeProductTabModal;
+    document.addEventListener('keydown', onModalKeydown);
+  }
+  modal.querySelector('.product-tab-modal-nav').innerHTML = productTabs
+    .map(
+      (tab) =>
+        `<button type="button" role="tab" aria-selected="${tab.key === selectedKey}" class="product-modal-tab${tab.key === selectedKey ? ' active' : ''}" data-tab="${tab.key}">${escapeHtml(tab.title)}</button>`,
+    )
+    .join('');
+  modal.querySelector('.product-tab-modal-content').innerHTML =
+    productTabs.find((tab) => tab.key === selectedKey)?.content || '';
+
+  modal.querySelectorAll('.product-modal-tab').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openProductTabModal(productTabs, btn.dataset.tab);
+      modal.querySelector(`.product-modal-tab[data-tab="${btn.dataset.tab}"]`)?.focus();
+    };
+  });
+  if (!modal.contains(document.activeElement)) {
+    modal.querySelector('.product-tab-modal-close').focus();
+  }
+}
+
+// ——— Product page ———
+
+function productStructuredData(p, tr, priceNum) {
+  const images = [p.image, ...(Array.isArray(p.images) ? p.images : [])]
+    .map(getImageUrl)
+    .filter(Boolean);
+  const inStock = Object.values(p.stock || {}).some((n) => Number(n) > 0);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: tr.title || p.id,
+    description: tr.description || undefined,
+    image: images.length ? [...new Set(images)] : undefined,
+    sku: p.id,
+    brand: { '@type': 'Brand', name: 'alxemilla' },
+    offers: {
+      '@type': 'Offer',
+      url: `${SITE_ORIGIN}${productPath(p.id)}`,
+      price: String(priceNum),
+      priceCurrency: 'EUR',
+      availability:
+        p.category === 'pattern' || inStock
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/PreOrder',
+    },
+  };
+}
+
+export async function showProduct(id) {
+  const seq = startRender();
+  const app = getApp();
+  const lang = getCurrentLang();
+
+  const cancelLoading = showLoadingLater(app, seq);
+  let p;
+  let allProducts;
+  try {
+    [p, allProducts] = await Promise.all([fetchProduct(id), fetchProducts()]);
+  } catch (error) {
+    cancelLoading();
+    console.error(error);
+    return renderLoadError(app, seq, () => showProduct(id));
+  }
+  cancelLoading();
+  if (isStale(seq)) return;
+  finishRender(app);
+
+  if (!p) {
+    setPageMeta({ title: t('meta.notFound'), path: productPath(id), noindex: true });
+    app.innerHTML = `
+      <div class="container">
+        <p class="page-status">${escapeHtml(t('meta.notFound'))}</p>
+        <button type="button" class="back-button" data-nav-to="/">${escapeHtml(t('product.back'))}</button>
+      </div>`;
+    return;
+  }
 
   const priceNum = getPriceNumber(p);
-
-  const lang = localStorage.getItem('lang') || 'ru';
   const tr = p.translations?.[lang] || {};
+  setPageMeta({
+    title: tr.title || p.id,
+    description: tr.description,
+    path: productPath(p.id),
+  });
+  setStructuredData(productStructuredData(p, tr, priceNum));
 
-  // Получаем все товары и варианты цвета для группы
-  const allProducts = await productsPromise;
   let groupProducts = [];
   if (p.group && typeof p.group === 'string' && p.group.trim() !== '') {
     // Только если у товара реально задана группа!
@@ -336,61 +641,62 @@ export async function showProduct(id) {
 
   // Блок цветовых свотчей
   let colorBlock = '';
-  if (
-    p.group &&
-    typeof p.group === 'string' &&
-    p.group.trim() !== '' &&
-    groupProducts.length > 1
-  ) {
-    // Показываем свотчи для группы (переключатели)
+  if (groupProducts.length > 1) {
     colorBlock = `
     <div class="product-colors" style="margin-bottom:16px;">
-      <label style="display:block; margin-bottom:6px;">${t('product.color') || 'Цвет'}</label>
-      <div>
+      <span id="product-color-label" style="display:block; margin-bottom:6px;">${escapeHtml(t('product.color'))}</span>
+      <div role="group" aria-labelledby="product-color-label">
         ${groupProducts
-          .map(
-            (prod) =>
-              `<a
-  href="/product/${prod.id}"
+          .map((prod) => {
+            const name = tColor(prod.color?.name || '');
+            return `<a
+  href="${productPath(prod.id)}"
+  data-nav
   class="color-swatch"
-  title="${tColor(prod.color?.name || '')}"
-  style="background: ${prod.color?.rgb || '#eee'};"
-  data-id="${prod.id}"
-  ${prod.id === p.id ? 'data-active="1"' : ''}
-></a>`,
-          )
+  title="${escapeAttribute(name)}"
+  aria-label="${escapeAttribute(name || prod.id)}"
+  style="background: ${safeColor(prod.color?.rgb)};"
+  data-id="${escapeAttribute(prod.id)}"
+  ${prod.id === p.id ? 'data-active="1" aria-current="true"' : ''}
+></a>`;
+          })
           .join('')}
       </div>
     </div>
   `;
   } else if (p.color && p.color.rgb) {
-    // Нет группы или товар единственный — просто кружок цвета (не ссылка)
+    const name = tColor(p.color?.name || '');
     colorBlock = `
     <div class="product-colors" style="margin-bottom:12px;">
-      <label style="display:block; margin-bottom:6px;">${t('order.color') || 'Цвет'}</label>
+      <span style="display:block; margin-bottom:6px;">${escapeHtml(t('order.color') || t('product.color'))}</span>
       <div>
         <span
           class="color-swatch"
-          style="background: ${p.color.rgb}; opacity:0.7; cursor: default;"
-          title="${tColor(p.color?.name || '')}">
+          role="img"
+          aria-label="${escapeAttribute(name)}"
+          style="background: ${safeColor(p.color.rgb)}; opacity:0.7; cursor: default;"
+          title="${escapeAttribute(name)}">
         </span>
       </div>
     </div>
   `;
   }
 
-  // 5. Галерея
+  // Галерея
   const gallery = (
     Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.image, p.hoverImage]
   ).filter((item) => item && typeof item === 'object' && (item.jpegUrl || item.url));
 
-  // Универсальный рендер картинки (Storage + старые)
   function renderGalleryImg(item, index) {
     if (!item) return '';
+    const alt =
+      index === 0
+        ? tr.title || ''
+        : `${tr.title || ''} — ${t('common.photo', { n: index + 1 })}`;
     return `
       <div class="slider-slide">
         ${renderProductImage(item, {
-          alt: index === 0 ? tr.title || '' : '',
+          alt,
           loading: index === 0 ? 'eager' : 'lazy',
           fetchPriority: index === 0 ? 'high' : 'low',
           sizes: PRODUCT_IMAGE_SIZES,
@@ -398,10 +704,9 @@ export async function showProduct(id) {
       </div>`;
   }
 
-  // 6. Это паттерн?
   const isPattern = p.category === 'pattern';
 
-  // 7. Размер (селектор) и stock
+  // Размер (селектор) и stock
   let selectedSize = null;
   if (Array.isArray(p.sizes) && p.sizes.length > 0) {
     selectedSize =
@@ -411,16 +716,16 @@ export async function showProduct(id) {
   if (!isPattern && Array.isArray(p.sizes) && p.sizes.length > 0) {
     sizeBlock = `
       <div class="product-sizes">
-        <label>${t('order.size')}</label>
+        <label for="product-size-select">${escapeHtml(t('order.size'))}</label>
         <select id="product-size-select">
-          ${p.sizes.map((s) => `<option${s === selectedSize ? ' selected' : ''}>${s}</option>`).join('')}
+          ${p.sizes.map((s) => `<option${s === selectedSize ? ' selected' : ''}>${escapeHtml(s)}</option>`).join('')}
         </select>
-        <div class="size-stock-info" id="size-stock-info"></div>
+        <div class="size-stock-info" id="size-stock-info" aria-live="polite"></div>
       </div>
     `;
   }
 
-  // 8. Кнопка купить/предзаказ
+  // Кнопка купить/предзаказ
   let inStockForSize = true;
   if (p.stock && selectedSize) {
     inStockForSize = Number(p.stock[selectedSize]) > 0;
@@ -428,28 +733,18 @@ export async function showProduct(id) {
   let actionButton = '';
   if (isPattern) {
     if (priceNum === 0 && p.fileUrl) {
-      actionButton = `<button id="download-btn" class="buy-button">${t('product.download').toUpperCase()}</button>`;
+      actionButton = `<button type="button" id="download-btn" class="buy-button">${t('product.download').toUpperCase()}</button>`;
     } else if (priceNum === 0 && !p.fileUrl) {
-      actionButton = `<div class="product-warning">${t('product.noFileUrl') || 'Нет файла для скачивания'}</div>`;
+      actionButton = `<div class="product-warning">${escapeHtml(t('product.noFileUrl') || 'Нет файла для скачивания')}</div>`;
     } else {
-      actionButton = `<button id="buy-button" class="buy-button">${t('product.buy').toUpperCase()}</button>`;
+      actionButton = `<button type="button" id="buy-button" class="buy-button">${t('product.buy').toUpperCase()}</button>`;
     }
   } else {
     actionButton = inStockForSize
-      ? `<button id="buy-button" class="buy-button">${t('product.buy').toUpperCase()}</button>`
-      : `<button id="buy-button" class="buy-button" data-preorder="1">${t('product.preorder').toUpperCase() || 'ПРЕДЗАКАЗ'}</button>`;
+      ? `<button type="button" id="buy-button" class="buy-button">${t('product.buy').toUpperCase()}</button>`
+      : `<button type="button" id="buy-button" class="buy-button" data-preorder="1">${t('product.preorder').toUpperCase()}</button>`;
   }
 
-  // 9. Описание/материалы/размерная сетка
-  let patternInfo = `
-    <div class="product-description"><p>${tr.description || ''}</p></div>
-    <div class="product-tabs-row">
-      <button class="product-tab-btn" data-tab="materials">${t('product.materials')}</button>
-      <button class="product-tab-btn" data-tab="sizeChart">${t('product.sizeChart')}</button>
-    </div>
-  `;
-
-  // 10. Формируем HTML
   app.innerHTML = `
   <div class="container product-two-column">
     <div class="product-gallery-main">
@@ -460,126 +755,73 @@ export async function showProduct(id) {
       </div>
     </div>
  <div class="product-info-block">
-      <h1 class="product-title">${tr.title || ''}</h1>
-      <p class="product-price">${priceNum === 0 ? t('product.free') : p.price}</p>
-      <div class="product-description"><p>${tr.description || ''}</p></div>
-      ${p.category !== 'pattern' ? colorBlock : ''}
-      ${p.category !== 'pattern' ? sizeBlock : ''}
+      <h1 class="product-title">${escapeHtml(tr.title)}</h1>
+      <p class="product-price">${priceNum === 0 ? t('product.free') : escapeHtml(p.price)}</p>
+      <div class="product-description"><p>${escapeHtml(tr.description)}</p></div>
+      ${!isPattern ? colorBlock : ''}
+      ${!isPattern ? sizeBlock : ''}
       <div class="product-buy-tabs-wrap">
   ${actionButton}
   <div class="product-tabs-row">
-    <button class="product-tab-btn" data-tab="materials">${t('product.materials')}</button>
-    <button class="product-tab-btn" data-tab="sizeChart">${t('product.sizeChart')}</button>
+    <button type="button" class="product-tab-btn" data-tab="materials" aria-haspopup="dialog">${escapeHtml(t('product.materials'))}</button>
+    <button type="button" class="product-tab-btn" data-tab="sizeChart" aria-haspopup="dialog">${escapeHtml(t('product.sizeChart'))}</button>
   </div>
 </div>
-      <button class="back-button" onclick="renderProductList();return false;">
-        ${t('product.back')}
+      <button type="button" class="back-button" data-nav-to="/">
+        ${escapeHtml(t('product.back'))}
       </button>
     </div>
   </div>`;
   initializeImageLoading(app);
   window.scrollTo(0, 0);
 
-  // ==== TABS LOGIC ====
   const productTabs = [
     {
       key: 'materials',
       title: t('product.materials'),
-      content: (tr.materials || '').split('\n').join('<br>'),
+      content: multilineHtml(tr.materials),
     },
     {
       key: 'sizeChart',
       title: t('product.sizeChart'),
-      content: (tr.sizeChart || '').split('\n').join('<br>'),
+      content: multilineHtml(tr.sizeChart),
     },
   ];
-
-  function openProductTabModal(selectedKey = 'materials') {
-    let modal = document.querySelector('.product-tab-modal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.className = 'product-tab-modal';
-      modal.innerHTML = `
-        <div class="product-tab-modal-bg"></div>
-        <div class="product-tab-modal-panel">
-          <button class="product-tab-modal-close" aria-label="close">&times;</button>
-          <div class="product-tab-modal-header">${t('product.productInfo') || 'Информация о товаре'}</div>
-          <div class="product-tab-modal-nav"></div>
-          <div class="product-tab-modal-content"></div>
-        </div>
-      `;
-      document.body.appendChild(modal);
-
-      modal.querySelector('.product-tab-modal-close').onclick = modal.querySelector(
-        '.product-tab-modal-bg',
-      ).onclick = () => modal.remove();
-    }
-    const tabsNav = productTabs
-      .map(
-        (tab) =>
-          `<button class="product-modal-tab${tab.key === selectedKey ? ' active' : ''}" data-tab="${tab.key}">${tab.title}</button>`,
-      )
-      .join('');
-    modal.querySelector('.product-tab-modal-nav').innerHTML = tabsNav;
-    modal.querySelector('.product-tab-modal-content').innerHTML =
-      productTabs.find((tab) => tab.key === selectedKey)?.content || '';
-
-    modal.querySelectorAll('.product-modal-tab').forEach((btn) => {
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        openProductTabModal(btn.dataset.tab);
-      };
-    });
-  }
-
-  document.querySelectorAll('.product-tab-btn').forEach((btn) => {
-    btn.onclick = () => openProductTabModal(btn.dataset.tab);
+  app.querySelectorAll('.product-tab-btn').forEach((btn) => {
+    btn.onclick = () => openProductTabModal(productTabs, btn.dataset.tab);
   });
 
-  // === Обработка swatch (смена цвета/товара)
-  document.querySelectorAll('.swatch-btn').forEach((btn) => {
-    btn.onclick = () => {
-      const newId = btn.dataset.id;
-      if (newId && newId !== id) showProduct(newId);
-    };
-  });
-
-  // === Обработка смены размера и отображение наличия/остатка
+  // Смена размера и отображение наличия/остатка
   const sizeSelect = document.getElementById('product-size-select');
   if (sizeSelect) {
-    const stockMessage = document.getElementById('stock-message');
     const sizeStockInfo = document.getElementById('size-stock-info');
-    function updateStock() {
+    const updateStock = () => {
       const val = sizeSelect.value;
       const stock =
         p.stock && typeof p.stock[val] !== 'undefined' ? Number(p.stock[val]) : null;
       let msg = '';
       const buyBtn = document.getElementById('buy-button');
-      if (stock === null) {
-        msg = '';
+      if (stock === null || stock > 0) {
+        msg = stock === null ? '' : t('product.inStock', { count: stock });
         if (buyBtn) {
           buyBtn.disabled = false;
           buyBtn.textContent = t('product.buy');
-        }
-      } else if (stock > 0) {
-        msg = t('product.inStock', { count: stock }) || `В наличии: ${stock}`;
-        if (buyBtn) {
-          buyBtn.disabled = false;
-          buyBtn.textContent = t('product.buy');
+          buyBtn.removeAttribute('data-preorder');
         }
       } else {
-        msg = t('product.outOfStockForSize') || 'Нет в наличии';
+        msg = t('product.outOfStockForSize');
         if (buyBtn) {
-          buyBtn.disabled = false; // НЕ ОТКЛЮЧАЙ!
-          buyBtn.textContent = t('product.preorder') || 'Предзаказ';
+          buyBtn.disabled = false; // предзаказ всегда доступен
+          buyBtn.textContent = t('product.preorder');
           buyBtn.setAttribute('data-preorder', '1');
         }
       }
       if (sizeStockInfo) sizeStockInfo.textContent = msg;
-    }
+    };
     sizeSelect.onchange = updateStock;
     updateStock();
   }
+
   // Кнопка купить
   const buyBtn = document.getElementById('buy-button');
   if (buyBtn) {
@@ -590,13 +832,12 @@ export async function showProduct(id) {
     buyBtn.addEventListener('pointerenter', warmRecaptcha, { once: true });
     buyBtn.addEventListener('pointerdown', warmRecaptcha, { once: true });
     buyBtn.addEventListener('click', () => {
-      const isPreorder = buyBtn.dataset.preorder === '1';
-      const selectedSize =
-        !isPattern && document.getElementById('product-size-select')
-          ? document.getElementById('product-size-select').value
-          : undefined;
-      renderOrderForm(id, selectedSize, p.color, isPreorder);
-      if (window.scrollToTop) window.scrollToTop();
+      const size = !isPattern && sizeSelect ? sizeSelect.value : undefined;
+      navigate(`/order/${encodeURIComponent(p.id)}`, {
+        size,
+        color: getColorTitle(p.color) || undefined,
+        preorder: buyBtn.dataset.preorder === '1',
+      });
     });
   }
 
@@ -612,7 +853,7 @@ export async function showProduct(id) {
       lastClick = now;
       downloadBtn.classList.add('loading');
       downloadBtn.disabled = true;
-      window.open(p.fileUrl, '_blank');
+      window.open(p.fileUrl, '_blank', 'noopener');
       setTimeout(() => {
         downloadBtn.classList.remove('loading');
         downloadBtn.disabled = false;
@@ -621,75 +862,92 @@ export async function showProduct(id) {
   }
 }
 
+// ——— Order form ———
+
 export async function renderOrderForm(
   id,
   preSize = null,
   preColor = null,
   isPreorder = false,
 ) {
+  const seq = startRender();
   const captchaReady = loadRecaptcha();
-  app = document.getElementById('app');
+  captchaReady.catch(() => {});
+  const app = getApp();
   app.className = 'order-page';
-  history.pushState(
-    { name: 'order', id, size: preSize, color: preColor, preorder: isPreorder },
-    '',
-    `/order/${id}`,
-  );
-  window.currentView = {
-    name: 'order',
-    id,
-    size: preSize,
-    color: preColor,
-    preorder: isPreorder,
-  };
-  const p = await fetchProduct(id);
-  if (!p) return renderProductList();
+  const lang = getCurrentLang();
+
+  const cancelLoading = showLoadingLater(app, seq);
+  let p;
+  try {
+    p = await fetchProduct(id);
+  } catch (error) {
+    cancelLoading();
+    console.error(error);
+    return renderLoadError(app, seq, () =>
+      renderOrderForm(id, preSize, preColor, isPreorder),
+    );
+  }
+  cancelLoading();
+  if (isStale(seq)) return;
+  finishRender(app);
+  if (!p) {
+    history.replaceState({}, '', '/');
+    return renderProductList(null);
+  }
+
+  const orderTitle = isPreorder ? t('order.preorderTitle') : t('order.title');
+  setPageMeta({
+    title: orderTitle,
+    path: `/order/${encodeURIComponent(p.id)}`,
+    noindex: true,
+  });
+
+  const hasPreSize = preSize && preSize !== 'undefined';
+  const needsSizeSelect =
+    !hasPreSize &&
+    p.category !== 'pattern' &&
+    Array.isArray(p.sizes) &&
+    p.sizes.length > 0;
 
   app.innerHTML = `
   <div class="container container-narrow">
-    <h1 class="order-title-label">
-      ${isPreorder ? t('order.preorderTitle') || 'Оформление предзаказа' : t('order.title')}
-    </h1>
+    <h1 class="order-title-label">${escapeHtml(orderTitle)}</h1>
     <form id="order-form" class="order-form" novalidate>
-            ${
-              preSize && preSize !== 'undefined'
-                ? `<div class="form-field" style="margin-bottom:10px;">
+      ${
+        hasPreSize
+          ? `<div class="form-field" style="margin-bottom:10px;">
           <div class="checkout-params-row">
-            <span class="checkout-product-title">${p.translations?.[localStorage.getItem('lang') || 'ru']?.title || ''}</span>
-            <span class="checkout-size-badge">${preSize}</span>
+            <span class="checkout-product-title">${escapeHtml(p.translations?.[lang]?.title)}</span>
+            <span class="checkout-size-badge">${escapeHtml(preSize)}</span>
           </div>
        </div>`
-                : ''
-            }
-${
-  !preSize && p.category !== 'pattern' && Array.isArray(p.sizes) && p.sizes.length > 0
-    ? `<div class="form-field">
-          <label>${t('order.size')}</label>
-          <select name="size">
-            ${p.sizes.map((s) => `<option>${s}</option>`).join('')}
+          : ''
+      }
+      ${
+        needsSizeSelect
+          ? `<div class="form-field">
+          <label for="size-select">${escapeHtml(t('order.size'))}</label>
+          <select id="size-select" name="size" aria-describedby="error-size">
+            ${p.sizes.map((s) => `<option>${escapeHtml(s)}</option>`).join('')}
           </select>
+          <div class="field-error" id="error-size"></div>
        </div>`
-    : ''
-}
-      <div class="form-field"><label for="name-input">${t('order.name')}</label><input id="name-input" name="name" required pattern="^[A-Za-zA-Яа-яЁё ]{2,}$"/><div class="field-error" id="error-name"></div></div>
-      <div class="form-field"><label for="email-input">${t('order.email')}</label><input id="email-input" name="email" type="email" required/><div class="field-error" id="error-email"></div></div>
-      <div class="form-field"><label for="comment-input">${t('order.comment')}</label><textarea id="comment-input" name="comment" maxlength="500"></textarea><div class="field-error" id="error-comment"></div></div>
+          : ''
+      }
+      <div class="form-field"><label for="name-input">${escapeHtml(t('order.name'))}</label><input id="name-input" name="name" autocomplete="name" required maxlength="100" aria-describedby="error-name"/><div class="field-error" id="error-name"></div></div>
+      <div class="form-field"><label for="email-input">${escapeHtml(t('order.email'))}</label><input id="email-input" name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="error-email"/><div class="field-error" id="error-email"></div></div>
+      <div class="form-field"><label for="comment-input">${escapeHtml(t('order.comment'))}</label><textarea id="comment-input" name="comment" maxlength="500" required aria-describedby="error-comment"></textarea><div class="field-error" id="error-comment"></div></div>
       <div class="form-field"><div id="recaptcha-container" class="recaptcha-loading" aria-busy="true"><span class="recaptcha-spinner" aria-hidden="true"></span></div><div class="field-error" id="error-captcha"></div></div>
-      <div id="order-error" class="order-error" aria-live="polite"></div>
+      <div id="order-error" class="order-error" role="alert"></div>
       <button type="submit" class="buy-button">
   ${(isPreorder ? t('order.confirmPreorder') : t('order.confirm')).toUpperCase()}
 </button>
     </form>
-    <button class="back-button" onclick="showProduct('${p.id}')">${t('product.back')}</button>
+    <button type="button" class="back-button" data-nav-to="${productPath(p.id)}">${escapeHtml(t('product.back'))}</button>
   </div>
   `;
-  document.querySelectorAll('.color-swatch').forEach((el) => {
-    el.addEventListener('click', function (e) {
-      e.preventDefault();
-      const pid = el.getAttribute('data-id');
-      if (pid && pid !== p.id) showProduct(pid);
-    });
-  });
+
   let captchaWidgetId = null;
   let captchaFailed = false;
   const captchaContainer = document.getElementById('recaptcha-container');
@@ -701,6 +959,7 @@ ${
       captchaContainer.setAttribute('aria-busy', 'false');
       captchaWidgetId = grecaptcha.render(captchaContainer, {
         sitekey: '6LebqB8rAAAAAGu7irZmYxKl6Up_4CmFHT2Uhotk',
+        hl: lang,
       });
     })
     .catch(() => {
@@ -713,42 +972,41 @@ ${
     });
 
   const form = document.getElementById('order-form');
+  const showFieldError = (field, key, input) => {
+    document.getElementById(`error-${field}`).textContent = t(key);
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+  };
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     // 1) Сброс всех ошибок
     form.querySelectorAll('.field-error').forEach((el) => (el.textContent = ''));
+    form
+      .querySelectorAll('[aria-invalid]')
+      .forEach((el) => el.removeAttribute('aria-invalid'));
+    document.getElementById('order-error').textContent = '';
 
     // 2) Чтение полей
     const name = form.elements.name.value.trim();
     const email = form.elements.email.value.trim();
     const comment = form.elements.comment.value.trim();
 
-    // 3) Валидация полей (имя, email, комментарий)
-    if (!name) {
-      document.getElementById('error-name').textContent = t('order.nameError');
-      document.getElementById('name-input').focus();
-      return;
-    }
+    // 3) Валидация полей
+    if (!name) return showFieldError('name', 'order.nameError', form.elements.name);
     if (!/^\S+@\S+\.\S+$/.test(email)) {
-      document.getElementById('error-email').textContent = t('order.emailError');
-      document.getElementById('email-input').focus();
-      return;
+      return showFieldError('email', 'order.emailError', form.elements.email);
     }
-    if (!comment) {
-      document.getElementById('error-comment').textContent = t('order.commentError');
-      document.getElementById('comment-input').focus();
-      return;
-    }
-
-    // 4) Валидация размера — только если поле select есть
+    if (!comment)
+      return showFieldError('comment', 'order.commentError', form.elements.comment);
     if (form.elements.size && !form.elements.size.value) {
-      alert('Пожалуйста, выберите размер');
-      form.elements.size.focus();
-      return;
+      return showFieldError('size', 'order.sizeError', form.elements.size);
     }
 
-    // 5) Валидация капчи
+    // 4) Капча
     const token =
       captchaWidgetId === null ? '' : window.grecaptcha.getResponse(captchaWidgetId);
     if (!token) {
@@ -759,110 +1017,117 @@ ${
             ? 'order.captchaLoading'
             : 'order.captchaError',
       );
-      document
-        .getElementById('recaptcha-container')
-        .scrollIntoView({ behavior: 'smooth' });
+      captchaContainer.scrollIntoView({ behavior: 'smooth' });
       return;
     }
 
-    // 6) Показываем спиннер на кнопке
     const btn = form.querySelector('button[type="submit"]');
     btn.classList.add('loading');
     btn.disabled = true;
 
-    // 7) Формируем payload (size только если select реально есть)
     const payload = {
       name,
       email,
       comment,
-      productId: id,
+      productId: p.id,
       'g-recaptcha-response': token,
     };
-
-    if (preSize) {
-      payload.size = preSize;
-    } else if (form.elements.size && form.elements.size.value) {
+    if (hasPreSize) payload.size = preSize;
+    else if (form.elements.size && form.elements.size.value) {
       payload.size = form.elements.size.value;
     }
-
     if (preColor) {
       payload.color = typeof preColor === 'string' ? preColor : getColorTitle(preColor);
     }
+    if (isPreorder) payload.preorder = true;
 
-    if (isPreorder) {
-      payload.preorder = true;
-    }
     try {
       const res = await submitOrder(payload);
-      window.grecaptcha.reset(captchaWidgetId);
-
-      // экран «Спасибо»
+      history.replaceState({}, '', location.pathname);
+      setPageMeta({
+        title: t('order.thanksTitle'),
+        path: location.pathname,
+        noindex: true,
+      });
       app.innerHTML = `
       <div class="container container-narrow">
-        <h2 class="order-title-label">${t('order.thanksTitle')}</h2>
-        <p>${t('order.thanksBody').replace('{id}', res.id)}</p>
-        <button class="buy-button" onclick="renderProductList()">
-          ${t('order.backToProducts')}
+        <h1 class="order-title-label">${escapeHtml(t('order.thanksTitle'))}</h1>
+        <p>${escapeHtml(t('order.thanksBody').replace('{id}', res.id))}</p>
+        <button type="button" class="buy-button" data-nav-to="/">
+          ${escapeHtml(t('order.backToProducts'))}
         </button>
       </div>
     `;
-    } catch (e) {
-      // обрабатываем серверные ошибки под полями
-      const msg = e.message;
+      window.scrollTo(0, 0);
+    } catch (err) {
+      window.grecaptcha?.reset(captchaWidgetId);
+      const msg = err.message;
       if (msg === 'Invalid name') {
-        document.getElementById('error-name').textContent = t('order.nameError');
+        showFieldError('name', 'order.nameError', form.elements.name);
       } else if (msg === 'Invalid email') {
-        document.getElementById('error-email').textContent = t('order.emailError');
+        showFieldError('email', 'order.emailError', form.elements.email);
       } else if (msg === 'Invalid comment') {
-        document.getElementById('error-comment').textContent = t('order.commentError');
+        showFieldError('comment', 'order.commentError', form.elements.comment);
+      } else if (msg === 'Invalid size' && form.elements.size) {
+        showFieldError('size', 'order.sizeError', form.elements.size);
+      } else if (
+        msg === 'Missing CAPTCHA token' ||
+        msg === 'CAPTCHA verification failed'
+      ) {
+        document.getElementById('error-captcha').textContent = t('order.captchaError');
       } else {
-        alert(t('order.submitError'));
+        document.getElementById('order-error').textContent = t('order.submitError');
       }
     } finally {
-      btn.classList.remove('loading');
-      btn.disabled = false;
+      if (btn.isConnected) {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+      }
     }
   });
-  if (window.scrollToTop) window.scrollToTop();
+  window.scrollTo(0, 0);
 }
 
+// ——— Static pages ———
+
 export function renderAbout() {
-  history.pushState({ name: 'about' }, '', '/about');
-  app = document.getElementById('app');
-  app.className = '';
+  startRender();
+  const app = getApp();
+  finishRender(app);
+  setPageMeta({ title: t('menu.about'), description: t('about.text'), path: '/about' });
   app.innerHTML = `
     <div class="container">
-      <h1>${t('menu.about')}</h1>
+      <h1>${escapeHtml(t('menu.about'))}</h1>
       <p>${t('about.text')}</p>
-<div class="about-socials" style="margin-top:24px; display:flex; gap:18px; align-items:center;">
-  <a href="https://www.ravelry.com/designers/alxemilla" target="_blank" rel="noopener">
-    ${pictureHTML(ASSETS.ravelry, 'Ravelry', '', 32, 32)}
-  </a>
-  <a href="https://www.instagram.com/alxemilla/" target="_blank" rel="noopener">
-    ${pictureHTML(ASSETS.instagram, 'Instagram', '', 32, 32)}
-  </a>
-  <a href="mailto:alxemilla@gmail.com">
-    ${pictureHTML(ASSETS.gmail, 'Email', '', 32, 32)}
-  </a>
-  <a href="https://www.etsy.com/people/wkanlq89y8coffwc?ref=hdr_user_menu-profile" target="_blank" rel="noopener">
-    ${pictureHTML(ASSETS.etsy, 'Etsy', '', 32, 32)}
-  </a>
-</div>
+      <div class="about-socials" style="margin-top:24px; display:flex; gap:18px; align-items:center;">
+        <a href="https://www.ravelry.com/designers/alxemilla" target="_blank" rel="noopener">
+          ${pictureHTML(ASSETS.ravelry, 'Ravelry', '', 32, 32)}
+        </a>
+        <a href="https://www.instagram.com/alxemilla/" target="_blank" rel="noopener">
+          ${pictureHTML(ASSETS.instagram, 'Instagram', '', 32, 32)}
+        </a>
+        <a href="mailto:alxemilla@gmail.com">
+          ${pictureHTML(ASSETS.gmail, 'Email', '', 32, 32)}
+        </a>
+        <a href="https://www.etsy.com/people/wkanlq89y8coffwc" target="_blank" rel="noopener">
+          ${pictureHTML(ASSETS.etsy, 'Etsy', '', 32, 32)}
+        </a>
       </div>
     </div>`;
-  window.scrollToTop();
 }
 
 export function renderDelivery() {
-  history.pushState({ name: 'delivery' }, '', '/delivery');
-  app = document.getElementById('app');
-  app.className = '';
+  startRender();
+  const app = getApp();
+  finishRender(app);
+  setPageMeta({
+    title: t('menu.delivery'),
+    description: t('delivery.text'),
+    path: '/delivery',
+  });
   app.innerHTML = `
     <div class="container">
-      <h1>${t('menu.delivery')}</h1>
+      <h1>${escapeHtml(t('menu.delivery'))}</h1>
       <p>${t('delivery.text').split('\n\n').join('</p><p>')}</p>
     </div>`;
-  window.scrollToTop();
 }
-
-window.renderDelivery = renderDelivery;

@@ -1,5 +1,5 @@
 :root {
-  --font-base: 'Source Code Variable', monospace;
+  --font-base: 'Source Code Pro', monospace;
   --sidebar-width: 200px;
   --gutter: 20px;
   --max-content-width: 1200px;
@@ -209,6 +209,11 @@ body {
   border: 1px solid #ddd;
   background: #fff;
   transition: transform 0.2s;
+}
+a.card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 .card:hover {
   transform: scale(1.01);
@@ -1098,4 +1103,24 @@ a.buy-button.download-link {
     text-align: center !important;
     margin: 0 12px !important; /* отступы между двумя кнопками */
   }
+}
+
+/* Состояния загрузки и ошибки страницы */
+.page-status {
+  color: #555;
+  font-size: 1rem;
+  margin: 40px 0 8px;
+}
+
+/* Видимый фокус только при навигации с клавиатуры (мышь его не показывает) */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible,
+.lang-switcher button:focus-visible,
+.product-tab-btn:focus-visible,
+.product-sizes select:focus-visible,
+#product-size-select:focus-visible {
+  outline: 2px solid #222;
+  outline-offset: 2px;
 }

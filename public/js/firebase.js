@@ -1,17 +1,12 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+// Firebase SDK is loaded only on /admin, or on public pages for a browser
+// where an admin has signed in before (see main.js). Visitors never load it.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
-} from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js';
-import { getFirestore } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
-import {
-  getStorage,
-  ref,
-  uploadBytes,
-  getDownloadURL,
-} from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-storage.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCnEPQ2bmG3a0shwDorWLjUisg7Rps514w',
@@ -25,18 +20,11 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
-const storage = getStorage(app);
 
 export {
+  app,
   auth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   firebaseSignOut as signOut,
-  db,
-  storage,
-  getStorage,
-  ref,
-  uploadBytes,
-  getDownloadURL,
 };

@@ -5,6 +5,14 @@ import { uploadOptimizedProductImage } from './image-utils.js';
 
 let app;
 
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function emptyImage() {
   return {
     jpegUrl: '',
@@ -62,7 +70,7 @@ export function renderLogin() {
 export async function renderAdminForm(id = null) {
   app = document.getElementById('app');
   app.className = '';
-  const q = id ? `?id=${id}` : '';
+  const q = id ? `?id=${encodeURIComponent(id)}` : '';
   if (location.pathname + location.search !== `/admin${q}`) {
     history.replaceState({ name: 'admin', id }, '', `/admin${q}`);
   }
@@ -103,11 +111,11 @@ export async function renderAdminForm(id = null) {
       <button id="logout-button" class="back-button">Выйти</button>
       <h1>${id ? 'Редактировать товар' : 'Добавить товар'}</h1>
       <form id="product-form" class="order-form">
-        <div class="form-field"><label>ID товара</label>
-          <input name="id" value="${p.id || ''}" required/>
+        <div class="form-field"><label>ID товара (латиница, цифры, _ и -)</label>
+          <input name="id" value="${esc(p.id)}" required pattern="[A-Za-z0-9_\-]{1,100}" maxlength="100"/>
         </div>
         <div class="form-field"><label>Категория</label>
-          <input name="category" required value="${p.category}" list="category-list"/>
+          <input name="category" required value="${esc(p.category)}" list="category-list"/>
           <datalist id="category-list">
             <option value="clothing">
             <option value="bags">
@@ -116,26 +124,28 @@ export async function renderAdminForm(id = null) {
         </div>
         <div class="form-field" id="file-url-field" style="display: ${p.category === 'pattern' ? 'block' : 'none'}">
           <label>Ссылка на файл (fileUrl) — для паттернов</label>
-          <input name="fileUrl" value="${p.fileUrl || ''}" placeholder="https://..." />
+          <input name="fileUrl" value="${esc(p.fileUrl)}" placeholder="https://..." />
         </div>
-        <div class="form-field"><label>Цена</label><input type="text" min="0" name="price" required value="${p.price}"/></div>
-        <div class="form-field"><label>Размеры (через запятую)</label><input name="sizes" value="${sizesStr}"/></div>
+        <div class="form-field"><label>Цена</label><input type="text" min="0" name="price" required value="${esc(p.price)}"/></div>
+        <div class="form-field"><label>Размеры (через запятую)</label><input name="sizes" value="${esc(sizesStr)}"/></div>
         ${
           p.category !== 'pattern'
             ? `
-          <div class="form-field"><label>Цвет (название)</label><input name="color_name" value="${p.color?.name || ''}"/></div>
-          <div class="form-field"><label>Цвет (RGB, например #eeddbc)</label><input name="color_rgb" value="${p.color?.rgb || ''}" pattern="^#([A-Fa-f0-9]{6})$"/></div>
+          <div class="form-field"><label>Цвет (название)</label><input name="color_name" value="${esc(p.color?.name)}"/></div>
+          <div class="form-field"><label>Цвет (RGB, например #eeddbc)</label><input name="color_rgb" value="${esc(p.color?.rgb)}" pattern="^#([A-Fa-f0-9]{6})$"/></div>
         `
             : ''
         }
-        <div class="form-field"><label>Модель / Группа (опционально)</label><input name="group" value="${p.group || ''}"/></div>
+        <div class="form-field"><label>Модель / Группа (опционально)</label><input name="group" value="${esc(p.group)}"/></div>
         ${
           p.category !== 'pattern'
             ? `
           <div class="form-field"><label>Остатки по размерам (XS:1,S:0...)</label>
-            <input name="stock" value="${Object.entries(p.stock || {})
-              .map(([k, v]) => `${k}:${v}`)
-              .join(',')}" />
+            <input name="stock" value="${esc(
+              Object.entries(p.stock || {})
+                .map(([k, v]) => `${k}:${v}`)
+                .join(','),
+            )}" />
           </div>
         `
             : ''
@@ -243,9 +253,19 @@ export async function renderAdminForm(id = null) {
       });
     }
 
-    await addOrUpdateProduct(product);
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(productId)) {
+      return alert('ID товара: только латиница, цифры, _ и -, до 100 символов');
+    }
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    try {
+      await addOrUpdateProduct(product);
+    } catch (error) {
+      submitButton.disabled = false;
+      return alert(`Не удалось сохранить товар: ${error.message}`);
+    }
     alert('Товар сохранён!');
-    renderProductList();
+    window.navigate('/');
   });
 
   // ===== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ EXTRA IMAGES =====
@@ -259,7 +279,7 @@ export async function renderAdminForm(id = null) {
       row.style.marginBottom = '6px';
       row.innerHTML = `
         <div style="display:flex;align-items:center;">
-          <img src="${img.jpegUrl}" width="60" style="margin-right:8px;"/>
+          <img src="${esc(img.jpegUrl)}" alt="" width="60" style="margin-right:8px;"/>
           <span style="font-size:12px;color:gray;">JPEG</span>
           <button type="button" class="edit-extra" data-idx="${idx}" style="margin-left:12px;">Редактировать</button>
           <button type="button" class="remove-img" style="margin-left:6px;">Удалить</button>
@@ -313,7 +333,7 @@ export async function renderAdminForm(id = null) {
     return `
       <div class="form-field"><label>${label} (JPEG)</label>
         <div style="margin-bottom:8px;">
-          <img id="${prefix}-preview" src="${img?.jpegUrl || ''}" width="120" ${img?.jpegUrl ? '' : 'style="display:none"'} />
+          <img id="${prefix}-preview" src="${esc(img?.jpegUrl)}" alt="" width="120" ${img?.jpegUrl ? '' : 'style="display:none"'} />
         </div>
         <button type="button" id="${prefix}-upload-jpeg-btn">Загрузить JPEG</button>
         <input type="file" id="${prefix}-file-jpeg-input" accept=".jpg,.jpeg,image/jpeg" style="display:none"/>
@@ -325,40 +345,40 @@ export async function renderAdminForm(id = null) {
   function translationFields(p) {
     return `
       <div class="form-field"><label>Название RU</label>
-        <input name="title_ru" required value="${(p.translations.ru.title || '').replace(/"/g, '&quot;')}" />
+        <input name="title_ru" required value="${esc(p.translations.ru.title)}" />
       </div>
       <div class="form-field"><label>Описание RU</label>
-        <textarea name="description_ru">${p.translations.ru.description || ''}</textarea>
+        <textarea name="description_ru">${esc(p.translations.ru.description)}</textarea>
       </div>
       <div class="form-field"><label>Материалы RU</label>
-        <textarea name="materials_ru">${p.translations.ru.materials || ''}</textarea>
+        <textarea name="materials_ru">${esc(p.translations.ru.materials)}</textarea>
       </div>
       <div class="form-field"><label>Размерная сетка RU</label>
-        <textarea name="sizeChart_ru">${p.translations.ru.sizeChart || ''}</textarea>
+        <textarea name="sizeChart_ru">${esc(p.translations.ru.sizeChart)}</textarea>
       </div>
       <div class="form-field"><label>Название EN</label>
-        <input name="title_en" required value="${(p.translations.en.title || '').replace(/"/g, '&quot;')}" />
+        <input name="title_en" required value="${esc(p.translations.en.title)}" />
       </div>
       <div class="form-field"><label>Описание EN</label>
-        <textarea name="description_en">${p.translations.en.description || ''}</textarea>
+        <textarea name="description_en">${esc(p.translations.en.description)}</textarea>
       </div>
       <div class="form-field"><label>Материалы EN</label>
-        <textarea name="materials_en">${p.translations.en.materials || ''}</textarea>
+        <textarea name="materials_en">${esc(p.translations.en.materials)}</textarea>
       </div>
       <div class="form-field"><label>Размерная сетка EN</label>
-        <textarea name="sizeChart_en">${p.translations.en.sizeChart || ''}</textarea>
+        <textarea name="sizeChart_en">${esc(p.translations.en.sizeChart)}</textarea>
       </div>
       <div class="form-field"><label>Название SR</label>
-        <input name="title_sr" required value="${(p.translations.sr.title || '').replace(/"/g, '&quot;')}" />
+        <input name="title_sr" required value="${esc(p.translations.sr.title)}" />
       </div>
       <div class="form-field"><label>Описание SR</label>
-        <textarea name="description_sr">${p.translations.sr.description || ''}</textarea>
+        <textarea name="description_sr">${esc(p.translations.sr.description)}</textarea>
       </div>
       <div class="form-field"><label>Материалы SR</label>
-        <textarea name="materials_sr">${p.translations.sr.materials || ''}</textarea>
+        <textarea name="materials_sr">${esc(p.translations.sr.materials)}</textarea>
       </div>
       <div class="form-field"><label>Размерная сетка SR</label>
-        <textarea name="sizeChart_sr">${p.translations.sr.sizeChart || ''}</textarea>
+        <textarea name="sizeChart_sr">${esc(p.translations.sr.sizeChart)}</textarea>
       </div>
     `;
   }
@@ -408,7 +428,7 @@ export async function renderAdminForm(id = null) {
     modal.className = 'extra-img-modal';
     modal.innerHTML = `
       <div style="background:#fff;padding:24px;border-radius:12px;max-width:420px;margin:120px auto;box-shadow:0 8px 32px #0002">
-        <div style="margin-bottom:8px;"><img id="dlg-preview" src="${obj.jpegUrl || ''}" width="120" ${obj.jpegUrl ? '' : 'style="display:none"'} /></div>
+        <div style="margin-bottom:8px;"><img id="dlg-preview" src="${esc(obj.jpegUrl)}" alt="" width="120" ${obj.jpegUrl ? '' : 'style="display:none"'} /></div>
         <button type="button" id="dlg-upload-jpeg-btn">Загрузить JPEG</button>
         <input type="file" id="dlg-file-jpeg-input" accept=".jpg,.jpeg,image/jpeg" style="display:none"/>
         <button type="button" id="dlg-ok-btn" style="margin-top:12px;">OK</button>

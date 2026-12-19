@@ -1,55 +1,45 @@
+// public/js/main.js
+import { changeLang } from './locale.js';
+import { renderSidebar, renderRoute, navigate, updateNavCurrent } from './views.min.js';
+
 if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
-// public/js/main.js
-import { t, changeLang } from './locale.js';
-import {
-  renderSidebar,
-  renderProductList,
-  showProduct,
-  renderOrderForm,
-  renderAbout,
-  renderDelivery,
-} from './views.min.js';
 
-function scrollToTop() {
-  window.scrollTo(0, 0);
+// Set on /admin after an admin signs in. Only then do public pages load the
+// Firebase SDK (to show the "add product" link); ordinary visitors never do.
+const ADMIN_FLAG = 'alxemilla:admin';
+function hasAdminFlag() {
+  try {
+    return localStorage.getItem(ADMIN_FLAG) === '1';
+  } catch {
+    return false;
+  }
 }
-window.scrollToTop = scrollToTop;
+function setAdminFlag(on) {
+  try {
+    if (on) localStorage.setItem(ADMIN_FLAG, '1');
+    else localStorage.removeItem(ADMIN_FLAG);
+  } catch {
+    // ignore (private mode)
+  }
+}
 
-// Делает функции доступными в HTML
-window.renderProductList = renderProductList;
-window.showProduct = showProduct;
-window.renderOrderForm = renderOrderForm;
-window.renderAbout = renderAbout;
-window.renderDelivery = renderDelivery;
-window.setLanguage = (lang) => {
+const isAdminPage = () => location.pathname === '/admin';
+
+window.navigate = navigate;
+
+function setLanguage(lang) {
   changeLang(lang);
   renderSidebar();
-  const state = window.currentView;
-  if (!state) {
-    renderProductList(null, false);
-    scrollToTop();
-    return;
-  }
-  switch (state.name) {
-    case 'list':
-      renderProductList(state.category, false);
-      break;
-    case 'product':
-      showProduct(state.id);
-      break;
-    case 'order':
-      renderOrderForm(state.id, state.size, state.color, state.preorder);
-      break;
-    case 'about':
-      renderAbout();
-      break;
-    default:
-      renderProductList(null, false);
-  }
-  scrollToTop();
-};
+  if (isAdminPage()) return;
+  renderRoute(location.pathname, history.state || {});
+}
+
+function closeMenu() {
+  document.getElementById('sidebar')?.classList.remove('show');
+  document.getElementById('burger')?.setAttribute('aria-expanded', 'false');
+}
 
 function setupBurger() {
   const burger = document.getElementById('burger');
@@ -57,113 +47,95 @@ function setupBurger() {
   if (!burger || !sidebar) return;
   burger.addEventListener('click', (e) => {
     e.stopPropagation();
-    sidebar.classList.toggle('show');
+    const open = sidebar.classList.toggle('show');
+    burger.setAttribute('aria-expanded', String(open));
   });
   document.addEventListener('click', (e) => {
-    if (!sidebar.contains(e.target) && !burger.contains(e.target)) {
-      sidebar.classList.remove('show');
+    if (!sidebar.contains(e.target) && !burger.contains(e.target)) closeMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sidebar.classList.contains('show')) {
+      closeMenu();
+      burger.focus();
     }
   });
-  sidebar
-    .querySelectorAll('a')
-    .forEach((link) =>
-      link.addEventListener('click', () => sidebar.classList.remove('show')),
-    );
+}
+
+// One delegated handler for in-app links, buttons that navigate and the
+// language switcher (no inline onclick, so the CSP can forbid inline scripts).
+function setupDelegatedClicks() {
+  document.addEventListener('click', (e) => {
+    const langButton = e.target.closest('[data-lang]');
+    if (langButton) {
+      setLanguage(langButton.dataset.lang);
+      return;
+    }
+
+    const navButton = e.target.closest('button[data-nav-to]');
+    if (navButton) {
+      closeMenu();
+      navigate(navButton.dataset.navTo);
+      return;
+    }
+
+    const link = e.target.closest('a[data-nav]');
+    if (!link || e.defaultPrevented) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    closeMenu();
+    navigate(link.getAttribute('href'));
+  });
+}
+
+function loadAuth(onUser) {
+  import('./firebase.js').then(({ auth, onAuthStateChanged }) => {
+    onAuthStateChanged(auth, onUser);
+  });
 }
 
 function init() {
   renderSidebar();
   setupBurger();
+  setupDelegatedClicks();
 
-  const path = window.location.pathname;
-  const params = new URLSearchParams(window.location.search);
-
-  // Auth is required before the admin panel renders, but it must not delay the
-  // public storefront or the first product image request.
-  if (path === '/admin') {
+  if (isAdminPage()) {
+    const params = new URLSearchParams(location.search);
     Promise.all([import('./firebase.js'), import('./admin.js')]).then(
       ([{ auth, onAuthStateChanged }]) => {
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
+          let isAdmin = false;
+          if (user) {
+            const token = await user.getIdTokenResult();
+            isAdmin = token.claims.admin === true;
+          }
+          setAdminFlag(isAdmin);
           window.currentUser = user;
           renderSidebar();
-          const prodId = params.get('id');
-          if (user) window.renderAdminForm(prodId);
+          if (user) window.renderAdminForm(params.get('id'));
           else window.renderLogin();
         });
       },
     );
   } else {
-    renderRoute(path);
+    renderRoute(location.pathname, history.state || {});
 
-    const loadAuth = () => {
-      import('./firebase.js').then(({ auth, onAuthStateChanged }) => {
-        onAuthStateChanged(auth, (user) => {
+    if (hasAdminFlag()) {
+      const start = () =>
+        loadAuth((user) => {
+          if (!user) setAdminFlag(false);
           window.currentUser = user;
           renderSidebar();
         });
-      });
-    };
-    if ('requestIdleCallback' in window) window.requestIdleCallback(loadAuth);
-    else window.addEventListener('load', loadAuth, { once: true });
-  }
-
-  function renderRoute(routePath) {
-    // Просмотр товара
-    if (routePath.startsWith('/product/')) {
-      showProduct(routePath.split('/product/')[1]);
-      return;
+      if ('requestIdleCallback' in window) window.requestIdleCallback(start);
+      else window.addEventListener('load', start, { once: true });
     }
-
-    // Оформление заказа
-    if (routePath.startsWith('/order/')) {
-      const state = window.history.state || {};
-      renderOrderForm(
-        routePath.split('/order/')[1],
-        state.size,
-        state.color,
-        state.preorder,
-      );
-      return;
-    }
-
-    // О нас
-    if (routePath === '/about') {
-      renderAbout();
-      return;
-    }
-    // Доставка
-    if (routePath === '/delivery') {
-      renderDelivery();
-      return;
-    }
-
-    // Главная
-    renderProductList(null, false);
   }
 
   window.addEventListener('popstate', (e) => {
-    renderSidebar();
-    const state = e.state;
-    if (!state) return renderProductList(null, false);
-    switch (state.name) {
-      case 'list':
-        renderProductList(state.category, false);
-        break;
-      case 'product':
-        showProduct(state.id);
-        break;
-      case 'order':
-        renderOrderForm(state.id, state.size, state.color, state.preorder);
-        break;
-      case 'about':
-        renderAbout();
-        break;
-      case 'delivery':
-        window.renderDelivery();
-        break;
-      default:
-        renderProductList(null, false);
-    }
+    if (isAdminPage()) return location.reload();
+    renderRoute(location.pathname, e.state || {});
+    updateNavCurrent();
+    window.scrollTo(0, 0);
   });
 }
 
