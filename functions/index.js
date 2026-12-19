@@ -1,6 +1,7 @@
 const functions = require('firebase-functions/v1');
 const { defineJsonSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
+const { FieldValue } = require('firebase-admin/firestore');
 const axios = require('axios');
 const nodemailer = require('nodemailer');
 const sharp = require('sharp');
@@ -232,7 +233,7 @@ exports.createOrder = functions
           name,
           email,
           comment,
-          created: admin.firestore.FieldValue.serverTimestamp(),
+          created: FieldValue.serverTimestamp(),
         };
 
         if (typeof size === 'string' && size) {
