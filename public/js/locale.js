@@ -84,7 +84,8 @@ alxemilla@gmail.com`,
     delivery: {
       text: `После оформления заказа на товар с размером в наличии, вам на почту придет подтверждение и сообщение о стоимости и примерных сроках доставки. Отправка возможна в день заказа.
 Доставка по Белграду в тот же день.
-Оплата через PayPal: после подтверждения заказа мы пришлём запрос на оплату на ваш email. Если у вас нет аккаунта PayPal, его можно бесплатно создать при оплате и привязать к нему банковскую карту. Извините, другие способы оплаты пока недоступны.
+Оплата одежды наличными / переводом по номеру карты / перевод по номеру телефона для рублевых переводов по курсу гугла.
+Описания оплачиваются только через PayPal: после подтверждения заказа мы пришлём запрос на оплату на ваш email. Если у вас нет аккаунта PayPal, его можно бесплатно создать при оплате и привязать к нему банковскую карту. Извините, другие способы оплаты описаний пока недоступны.
 
 Вещи под заказ могут отличаться от тех, что на фото, по составу и цвету пряжи и потребуют времени на изготовление необходимого размера. К примеру, кардиган займет 3–4 недели на изготовление и отправку, жилет — 1 неделю. Цвет и состав пряжи обговаривается с заказчиком после 50% предоплаты.`,
     },
@@ -173,7 +174,8 @@ alxemilla@gmail.com`,
     delivery: {
       text: `After placing an order for an item in stock, you’ll receive a confirmation and details about delivery cost and estimated timing by email. Same-day shipping is possible.
 Delivery within Belgrade — same day.
-Payment via PayPal: once we confirm your order, we'll send a payment request to your email. If you don't have a PayPal account, you can create one for free when paying and link your bank card to it. We're sorry, other payment methods aren't available yet.
+Clothing: payment in cash / bank transfer / phone number transfer (for RUB transfers at Google exchange rate).
+Patterns are paid via PayPal only: once we confirm your order, we'll send a payment request to your email. If you don't have a PayPal account, you can create one for free when paying and link your bank card to it. We're sorry, other payment methods for patterns aren't available yet.
 
 Made-to-order items may differ in composition and color from the photo and require production time in your selected size. For example, a cardigan takes 3–4 weeks to produce and ship, a vest — about 1 week. Yarn color and composition are discussed with the customer after a 50% prepayment.`,
     },
@@ -264,7 +266,8 @@ alxemilla@gmail.com`,
     delivery: {
       text: `Nakon porudžbine artikla koji je na stanju, dobićete potvrdu i informacije o ceni i okvirnom roku isporuke putem e-pošte. Slanje je moguće istog dana.
 Dostava u Beogradu — istog dana.
-Plaćanje preko PayPal-a: kada potvrdimo porudžbinu, poslaćemo vam zahtev za plaćanje na e-poštu. Ako nemate PayPal nalog, možete ga besplatno napraviti prilikom plaćanja i povezati sa bankovnom karticom. Izvinite, drugi načini plaćanja za sada nisu dostupni.
+Odeća se plaća gotovinom / uplatom na broj kartice / uplatom na broj telefona za rublje po Google kursu.
+Opisi se plaćaju samo preko PayPal-a: kada potvrdimo porudžbinu, poslaćemo vam zahtev za plaćanje na e-poštu. Ako nemate PayPal nalog, možete ga besplatno napraviti prilikom plaćanja i povezati sa bankovnom karticom. Izvinite, drugi načini plaćanja opisa za sada nisu dostupni.
 
 Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i boji prediva i zahtevaju vreme za izradu u željenoj veličini. Na primer, kardigan zahteva 3–4 nedelje za izradu i slanje, prsluk — oko 1 nedelju. Boja i sastav prediva dogovaraju se sa kupcem nakon 50% avansa.`,
     },
