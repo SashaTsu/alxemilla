@@ -2,6 +2,14 @@ import { fetchProducts, fetchProduct, submitOrder } from './api.js';
 import { t, tColor, getCurrentLang } from './locale.js';
 
 const SITE_ORIGIN = 'https://alxemilla.com';
+// The shop's PayPal.Me name (what follows paypal.me/). Patterns are paid
+// through a PayPal.Me link with the price; prices on the site are in euros.
+const PAYPAL_ME = 'alxemilla';
+
+function payPalMeUrl(amount) {
+  if (!/^[A-Za-z0-9]{1,20}$/.test(PAYPAL_ME) || !(amount > 0)) return '';
+  return `https://www.paypal.com/paypalme/${PAYPAL_ME}/${amount}EUR`;
+}
 export const CATEGORIES = ['clothing', 'bags', 'pattern'];
 
 function getPriceNumber(p) {
@@ -906,6 +914,7 @@ export async function renderOrderForm(
   const hasPreSize = preSize && preSize !== 'undefined';
   // PayPal is used only for paid patterns; clothing keeps the usual payment.
   const paysByPayPal = p.category === 'pattern' && getPriceNumber(p) > 0;
+  const payUrl = paysByPayPal ? payPalMeUrl(getPriceNumber(p)) : '';
   const needsSizeSelect =
     !hasPreSize &&
     p.category !== 'pattern' &&
@@ -1064,8 +1073,14 @@ export async function renderOrderForm(
       <div class="container container-narrow">
         <h1 class="order-title-label">${escapeHtml(t('order.thanksTitle'))}</h1>
         <p>${escapeHtml(t('order.thanksBody').replace('{id}', res.id))}</p>
-        ${paysByPayPal ? `<p>${escapeHtml(t('order.thanksPayment'))}</p><p>${escapeHtml(t('order.paymentSorry'))}</p>` : ''}
-        <button type="button" class="buy-button" data-nav-to="/">
+        ${
+          payUrl
+            ? `<p>${escapeHtml(t('order.thanksPayment').replace('{id}', res.id))}</p>
+        <p>${escapeHtml(t('order.paymentSorry'))}</p>
+        <a class="buy-button paypal-button" href="${escapeHtml(payUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('order.payNow').replace('{price}', p.price))}</a>`
+            : ''
+        }
+        <button type="button" class="${payUrl ? 'back-button' : 'buy-button'}" data-nav-to="/">
           ${escapeHtml(t('order.backToProducts'))}
         </button>
       </div>

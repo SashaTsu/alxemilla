@@ -511,6 +511,12 @@ a.card {
   margin-bottom: 2px !important;
   resize: vertical;
 }
+.paypal-button {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
 .payment-note {
   margin: 6px 0 10px;
   padding: 10px 12px;
