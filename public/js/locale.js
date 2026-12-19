@@ -84,8 +84,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `После оформления заказа на товар с размером в наличии, вам на почту придет подтверждение и сообщение о стоимости и примерных сроках доставки. Отправка возможна в день заказа.
 Доставка по Белграду в тот же день.
-Оплата одежды наличными / переводом по номеру карты / перевод по номеру телефона для рублевых переводов по курсу гугла.
-Описания оплачиваются только через PayPal: после оформления заказа появится кнопка оплаты, а файл мы пришлём на ваш email после оплаты. Если у вас нет аккаунта PayPal, его можно бесплатно создать при оплате и привязать к нему банковскую карту. Извините, другие способы оплаты описаний пока недоступны.
+Оплата наличными / переводом по номеру карты / перевод по номеру телефона для рублевых переводов по курсу гугла.
 
 Вещи под заказ могут отличаться от тех, что на фото, по составу и цвету пряжи и потребуют времени на изготовление необходимого размера. К примеру, кардиган займет 3–4 недели на изготовление и отправку, жилет — 1 неделю. Цвет и состав пряжи обговаривается с заказчиком после 50% предоплаты.`,
     },
@@ -120,13 +119,6 @@ alxemilla@gmail.com`,
       confirmPreorder: 'ПОДТВЕРДИТЬ ПРЕДЗАКАЗ',
       thanksTitle: 'Спасибо за заказ!',
       thanksBody: 'Ваш заказ №{id} принят. Ожидайте письма с деталями на ваш Email.',
-      paymentTitle: 'Оплата через PayPal',
-      paymentNote:
-        'После оформления заказа появится кнопка оплаты через PayPal. Если у вас нет аккаунта PayPal, его можно бесплатно создать при оплате и привязать к нему банковскую карту. Файл описания мы пришлём на ваш email после оплаты.',
-      paymentSorry: 'Извините, другие способы оплаты пока недоступны.',
-      thanksPayment:
-        'Оплатите описание через PayPal по кнопке ниже и укажите в комментарии к платежу номер заказа №{id}. Если у вас нет PayPal, аккаунт можно бесплатно создать при оплате. Файл описания мы пришлём на ваш email после оплаты.',
-      payNow: 'Оплатить {price} через PayPal',
       backToProducts: 'Вернуться к товарам',
       nameError: 'Пожалуйста, введите имя',
       emailError: 'Пожалуйста, введите корректный E-mail',
@@ -175,8 +167,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `After placing an order for an item in stock, you’ll receive a confirmation and details about delivery cost and estimated timing by email. Same-day shipping is possible.
 Delivery within Belgrade — same day.
-Clothing: payment in cash / bank transfer / phone number transfer (for RUB transfers at Google exchange rate).
-Patterns are paid via PayPal only: after you place the order, you'll see a payment button, and we'll email you the file once it's paid. If you don't have a PayPal account, you can create one for free when paying and link your bank card to it. We're sorry, other payment methods for patterns aren't available yet.
+Payment in cash / bank transfer / phone number transfer (for RUB transfers at Google exchange rate).
 
 Made-to-order items may differ in composition and color from the photo and require production time in your selected size. For example, a cardigan takes 3–4 weeks to produce and ship, a vest — about 1 week. Yarn color and composition are discussed with the customer after a 50% prepayment.`,
     },
@@ -211,13 +202,6 @@ Made-to-order items may differ in composition and color from the photo and requi
       confirmPreorder: 'PLACE PREORDER',
       thanksTitle: 'Thank you!',
       thanksBody: "Your order №{id} has been received. You'll get an email shortly.",
-      paymentTitle: 'Payment via PayPal',
-      paymentNote:
-        "After you place the order, you'll see a button to pay via PayPal. If you don't have a PayPal account, you can create one for free when paying and link your bank card to it. We'll email you the pattern file once it's paid.",
-      paymentSorry: "We're sorry, other payment methods aren't available yet.",
-      thanksPayment:
-        "Please pay for the pattern via PayPal with the button below and put the order number №{id} in the payment note. If you don't have PayPal, you can create an account for free when paying. We'll email you the pattern file once it's paid.",
-      payNow: 'Pay {price} via PayPal',
       backToProducts: 'Back to products',
       nameError: 'Please enter your name',
       emailError: 'Please enter a valid email address',
@@ -268,8 +252,7 @@ alxemilla@gmail.com`,
     delivery: {
       text: `Nakon porudžbine artikla koji je na stanju, dobićete potvrdu i informacije o ceni i okvirnom roku isporuke putem e-pošte. Slanje je moguće istog dana.
 Dostava u Beogradu — istog dana.
-Odeća se plaća gotovinom / uplatom na broj kartice / uplatom na broj telefona za rublje po Google kursu.
-Opisi se plaćaju samo preko PayPal-a: nakon porudžbine pojaviće se dugme za plaćanje, a fajl ćemo vam poslati na e-poštu nakon uplate. Ako nemate PayPal nalog, možete ga besplatno napraviti prilikom plaćanja i povezati sa bankovnom karticom. Izvinite, drugi načini plaćanja opisa za sada nisu dostupni.
+Plaćanje gotovinom / uplatom na broj kartice / uplatom na broj telefona za rublje po Google kursu.
 
 Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i boji prediva i zahtevaju vreme za izradu u željenoj veličini. Na primer, kardigan zahteva 3–4 nedelje za izradu i slanje, prsluk — oko 1 nedelju. Boja i sastav prediva dogovaraju se sa kupcem nakon 50% avansa.`,
     },
@@ -304,13 +287,6 @@ Proizvodi po porudžbini mogu se razlikovati od onih na fotografiji po sastavu i
       confirmPreorder: 'POTVRDI PREDNARUDŽBINU',
       thanksTitle: 'Hvala na porudžbini!',
       thanksBody: 'Vaša porudžbina №{id} je primljena. Očekujte mejl sa detaljima.',
-      paymentTitle: 'Plaćanje preko PayPal-a',
-      paymentNote:
-        'Nakon porudžbine pojaviće se dugme za plaćanje preko PayPal-a. Ako nemate PayPal nalog, možete ga besplatno napraviti prilikom plaćanja i povezati sa bankovnom karticom. Fajl opisa poslaćemo vam na e-poštu nakon uplate.',
-      paymentSorry: 'Izvinite, drugi načini plaćanja za sada nisu dostupni.',
-      thanksPayment:
-        'Platite opis preko PayPal-a pomoću dugmeta ispod i u napomeni uz uplatu navedite broj porudžbine №{id}. Ako nemate PayPal, nalog možete besplatno napraviti prilikom plaćanja. Fajl opisa poslaćemo vam na e-poštu nakon uplate.',
-      payNow: 'Platite {price} preko PayPal-a',
       backToProducts: 'Povratak na proizvode',
       nameError: 'Unesite ime',
       emailError: 'Unesite ispravnu e-poštu',
