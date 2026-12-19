@@ -1,6 +1,16 @@
+rules_version = '2';
+
+// The browser never writes to Firestore: orders and product changes go through
+// Cloud Functions (Admin SDK, which bypasses these rules) so that validation,
+// reCAPTCHA and the admin claim are always enforced.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /products/{doc} { allow read: if true; }
-    match /orders/{doc}   { allow create: if true; }
+    match /products/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }
